@@ -1,11 +1,12 @@
+import { X } from "lucide-react";
 import type { InspectedElement } from "../bim/element";
 
 /** Properties of the selected BIM element or building. */
 export function ElementPanel({ element, onClose }: { element: InspectedElement; onClose: () => void }) {
   return (
-    <section className="panel element-panel" aria-label="Selected element">
+    <section className="panel floating element-panel" aria-label="Selected element">
       <button type="button" className="close" onClick={onClose} aria-label="Clear selection">
-        ×
+        <X aria-hidden size={16} />
       </button>
       <h2>{element.name}</h2>
       <p>

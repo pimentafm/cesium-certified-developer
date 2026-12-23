@@ -2,17 +2,23 @@ import type { Cesium3DTileset, CesiumWidget } from "@cesium/engine";
 import { useCallback, useEffect, useState } from "react";
 import { initialStatuses, type LayerId, type LayerStatus } from "./cesium/layer-status";
 import { ElementPanel } from "./components/element-panel";
+import { Footer } from "./components/footer";
 import { Globe } from "./components/globe";
+import { HelpPanel } from "./components/help-panel";
 import { LayerPanel } from "./components/layer-panel";
+import { MapControls } from "./components/map-controls";
 import { MeasureTool } from "./components/measure-tool";
 import { NavigationPanel } from "./components/navigation-panel";
+import { Sidebar } from "./components/sidebar";
 import { ThemePanel } from "./components/theme-panel";
 import { useBimModel } from "./components/use-bim-model";
+import { useNavigation } from "./components/use-navigation";
 import { useSelection } from "./components/use-selection";
 import { useVehicle } from "./components/use-vehicle";
 import { VehiclePanel } from "./components/vehicle-panel";
 import { ViewCube } from "./components/view-cube";
 import { ION_TOKEN } from "./config";
+import type { MeasureKind } from "./measure/measure";
 import { type BuildingTheme, styleBuildings } from "./osm/building-style";
 
 const HAS_TOKEN = ION_TOKEN !== undefined;
@@ -22,7 +28,7 @@ export function App() {
   const [widget, setWidget] = useState<CesiumWidget | null>(null);
   const [buildings, setBuildings] = useState<Cesium3DTileset | null>(null);
   const [theme, setTheme] = useState<BuildingTheme>("default");
-  const [isMeasuring, setMeasuring] = useState(false);
+  const [measureKind, setMeasureKind] = useState<MeasureKind | null>(null);
   const [fatalError, setFatalError] = useState<string | null>(null);
 
   const onLayerStatus = useCallback((layer: LayerId, status: LayerStatus) => {
@@ -32,12 +38,17 @@ export function App() {
   const { pick, selectElement, clearElement } = useBimModel(widget, onLayerStatus);
   const { selection, clearSelection } = useSelection({
     widget,
-    enabled: !isMeasuring,
+    enabled: !measureKind,
     selectBimElement: selectElement,
     clearBimSelection: clearElement,
   });
+  const navigation = useNavigation(widget, pick);
   const vehicle = useVehicle(widget, onLayerStatus);
-  const stopMeasuring = useCallback(() => setMeasuring(false), []);
+  const stopMeasuring = useCallback(() => setMeasureKind(null), []);
+  const toggleMeasure = (kind: MeasureKind) => {
+    clearSelection();
+    setMeasureKind(measureKind === kind ? null : kind);
+  };
 
   const selectedBuilding = selection && "osm" in selection ? selection.osm : null;
   useEffect(() => {
@@ -48,42 +59,43 @@ export function App() {
 
   return (
     <main>
-      <Globe
-        onLayerStatus={onLayerStatus}
-        onFatalError={setFatalError}
-        onWidgetChange={setWidget}
-        onBuildingsChange={setBuildings}
+      <Sidebar
+        panels={{
+          layers: (
+            <>
+              <LayerPanel statuses={statuses} hasToken={HAS_TOKEN} />
+              {buildings && <ThemePanel theme={theme} onChange={setTheme} />}
+            </>
+          ),
+          vehicle: vehicle ? (
+            <VehiclePanel vehicle={vehicle} />
+          ) : (
+            <p>{statuses.vehicle.state === "error" ? "The truck could not be loaded." : "Loading the truck…"}</p>
+          ),
+          settings: <NavigationPanel settings={navigation.settings} onChange={navigation.setSettings} />,
+          help: <HelpPanel />,
+        }}
       />
-      <aside className="panel">
-        <h1>BIM Globe</h1>
-        <LayerPanel statuses={statuses} hasToken={HAS_TOKEN} />
-        {buildings && <ThemePanel theme={theme} onChange={setTheme} />}
-        {widget && (
-          <section>
-            <button
-              type="button"
-              className="action"
-              aria-pressed={isMeasuring}
-              onClick={() => {
-                clearSelection();
-                setMeasuring(!isMeasuring);
-              }}
-            >
-              Measure distance
-            </button>
-          </section>
+      <div className="map">
+        <Globe
+          onLayerStatus={onLayerStatus}
+          onFatalError={setFatalError}
+          onWidgetChange={setWidget}
+          onBuildingsChange={setBuildings}
+        />
+        {widget && <MapControls onZoom={navigation.zoom} measureKind={measureKind} onMeasure={toggleMeasure} />}
+        {widget && <ViewCube widget={widget} pick={pick} />}
+        {widget && measureKind && (
+          <MeasureTool key={measureKind} widget={widget} pick={pick} kind={measureKind} onClose={stopMeasuring} />
         )}
-        {vehicle && <VehiclePanel vehicle={vehicle} />}
-        {widget && <NavigationPanel widget={widget} pick={pick} />}
-      </aside>
-      {widget && <ViewCube widget={widget} pick={pick} />}
-      {widget && isMeasuring && <MeasureTool widget={widget} pick={pick} onClose={stopMeasuring} />}
-      {selection && <ElementPanel element={selection} onClose={clearSelection} />}
+        {selection && <ElementPanel element={selection} onClose={clearSelection} />}
+      </div>
+      <Footer widget={widget} pick={pick} />
       {fatalError && (
         <div className="fatal" role="alert">
           <h2>The globe stopped working</h2>
           <p>{fatalError}</p>
-          <button type="button" onClick={() => window.location.reload()}>
+          <button type="button" className="action" onClick={() => window.location.reload()}>
             Reload
           </button>
         </div>

@@ -17,7 +17,7 @@ It is a small, public demo. It grew out of my work on a larger, private platform
 | ![A selected slab and its properties](images/bim-element.jpg) | **BIM element data.** Click an element to read its IFC class, storey and property sets. |
 | ![Buildings colored by use](images/theme-use.jpg) | **Metadata styling.** Color the city by use, height or height source, with a legend. Click a building to read its OpenStreetMap tags. |
 | ![Mapped and estimated heights](images/theme-height-source.jpg) | **Data quality.** This theme separates heights that somebody mapped from heights that were estimated. |
-| ![A measurement from the BIM model to a neighbor](images/measure.jpg) | **Geospatial measurement.** Straight, geodesic and height distances between the model, buildings and terrain. |
+| ![A measurement from the BIM model to a neighbor](images/measure.jpg) | **Geospatial measurement.** Straight, geodesic and height distances between the model, buildings and terrain, and areas. |
 | ![The camera following the truck](images/vehicle.jpg) | **Time-dynamic data.** An animated truck drives a loop of real streets. Play, scrub, change the speed or follow it. |
 
 ## How it was built

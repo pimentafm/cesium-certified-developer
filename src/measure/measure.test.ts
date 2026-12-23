@@ -1,6 +1,6 @@
 import { Cartesian3 } from "@cesium/core";
 import { describe, expect, it } from "vitest";
-import { formatMeters, isBehindGlobe, measure } from "./measure";
+import { formatArea, formatMeters, isBehindGlobe, measure, measureArea } from "./measure";
 
 const at = (longitude: number, latitude: number, height = 0) => Cartesian3.fromDegrees(longitude, latitude, height);
 
@@ -26,6 +26,36 @@ describe("measure", () => {
     const point = at(-43.98, -19.86, 800);
     expect(measure(point, point)).toEqual({ straight: 0, ground: 0, height: 0 });
   });
+});
+
+describe("measureArea", () => {
+  it("matches an eighth of the WGS84 ellipsoid", () => {
+    const { area } = measureArea([at(0, 0), at(90, 0), at(90, 90), at(0, 90)]);
+    expect(area / 1e6).toBeCloseTo(510_065_621.7 / 8, 0);
+  });
+
+  it("measures a small square, whichever way it is drawn and at any height", () => {
+    // 0.0001° at the equator: 11.132 m east, 11.057 m north.
+    const square = [at(0, 0, 5), at(0.0001, 0, 90), at(0.0001, 0.0001), at(0, 0.0001)];
+    const { area, perimeter } = measureArea(square);
+    expect(area).toBeCloseTo(123.09, 1);
+    expect(perimeter).toBeCloseTo(44.38, 1);
+    expect(measureArea(square.toReversed()).area).toBeCloseTo(area, 6);
+  });
+
+  it("works across the antimeridian", () => {
+    const across = measureArea([at(179.5, 0), at(-179.5, 0), at(-179.5, 1), at(179.5, 1)]);
+    const elsewhere = measureArea([at(10, 0), at(11, 0), at(11, 1), at(10, 1)]);
+    expect(across.area / elsewhere.area).toBeCloseTo(1, 6);
+  });
+});
+
+describe("formatArea", () => {
+  it.each([
+    [123.45, "123.5 m²"],
+    [25_000, "2.50 ha"],
+    [3_200_000, "3.20 km²"],
+  ])("formats %d as %s", (value, text) => expect(formatArea(value)).toBe(text));
 });
 
 describe("formatMeters", () => {

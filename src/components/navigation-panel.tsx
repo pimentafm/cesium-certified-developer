@@ -1,65 +1,38 @@
-import { useEffect, useRef, useState } from "react";
-import type { CesiumWidget } from "@cesium/engine";
-import type { SurfacePicker } from "../camera/focus";
-import {
-  type CameraNavigation,
-  DEFAULT_NAVIGATION_SETTINGS,
-  installCameraNavigation,
-  type OrbitPivot,
-} from "../camera/navigation";
+import type { NavigationSettings, OrbitPivot } from "../camera/navigation";
+import { Select, Switch } from "./controls";
 
-const PIVOT_LABELS: Record<OrbitPivot, string> = {
-  cursor: "Point under the cursor",
-  center: "Screen center",
-  native: "Cesium default",
-};
+const PIVOTS: { value: OrbitPivot; label: string }[] = [
+  { value: "cursor", label: "Point under the cursor" },
+  { value: "center", label: "Screen center" },
+  { value: "native", label: "Cesium default" },
+];
 
-/** Installs the camera navigation and exposes its settings. */
-export function NavigationPanel({ widget, pick }: { widget: CesiumWidget; pick: SurfacePicker }) {
-  const navigationRef = useRef<CameraNavigation | null>(null);
-  const [settings, setSettings] = useState(DEFAULT_NAVIGATION_SETTINGS);
+interface NavigationPanelProps {
+  settings: NavigationSettings;
+  onChange: (settings: NavigationSettings) => void;
+}
 
-  useEffect(() => {
-    const navigation = installCameraNavigation(widget, pick, DEFAULT_NAVIGATION_SETTINGS);
-    navigationRef.current = navigation;
-    return () => navigation.destroy();
-  }, [widget, pick]);
-
-  useEffect(() => navigationRef.current?.setSettings(settings), [settings]);
-
+/** Mouse navigation settings. */
+export function NavigationPanel({ settings, onChange }: NavigationPanelProps) {
   return (
     <section>
-      <h2>Navigation</h2>
-      <label>
-        Orbit around
-        <select
-          value={settings.orbitPivot}
-          onChange={(e) => setSettings({ ...settings, orbitPivot: e.target.value as OrbitPivot })}
-        >
-          {Object.entries(PIVOT_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={settings.stopZoomAtSurface}
-          onChange={(e) => setSettings({ ...settings, stopZoomAtSurface: e.target.checked })}
-        />
-        Stop zoom at surfaces
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={settings.invertOrbitY}
-          onChange={(e) => setSettings({ ...settings, invertOrbitY: e.target.checked })}
-        />
-        Invert vertical orbit
-      </label>
-      <p>Drag to pan. Ctrl + drag or middle drag to orbit. Scroll to zoom.</p>
+      <h3>Mouse navigation</h3>
+      <Select
+        label="Orbit around"
+        value={settings.orbitPivot}
+        options={PIVOTS}
+        onChange={(orbitPivot) => onChange({ ...settings, orbitPivot })}
+      />
+      <Switch
+        label="Stop zoom at surfaces"
+        checked={settings.stopZoomAtSurface}
+        onChange={(stopZoomAtSurface) => onChange({ ...settings, stopZoomAtSurface })}
+      />
+      <Switch
+        label="Invert vertical orbit"
+        checked={settings.invertOrbitY}
+        onChange={(invertOrbitY) => onChange({ ...settings, invertOrbitY })}
+      />
     </section>
   );
 }

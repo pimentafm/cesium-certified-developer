@@ -1,7 +1,12 @@
+import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Vehicle } from "../vehicle/vehicle";
+import { Select, Switch } from "./controls";
 
-const TIME_SCALES = [1, 2, 5];
+const TIME_SCALES = [1, 2, 5].map((scale) => ({
+  value: String(scale),
+  label: scale === 1 ? "Real time (30 km/h)" : `${scale}×`,
+}));
 
 const clockText = (seconds: number) => {
   const whole = Math.floor(seconds);
@@ -21,6 +26,7 @@ export function VehiclePanel({ vehicle }: { vehicle: Vehicle }) {
     () =>
       vehicle.onTime((seconds) => {
         sliderRef.current!.value = String(seconds);
+        sliderRef.current!.style.setProperty("--fill", `${(seconds / vehicle.duration) * 100}%`);
         sliderRef.current!.setAttribute("aria-valuetext", clockText(seconds));
         timeRef.current!.textContent = clockText(seconds);
       }),
@@ -29,7 +35,6 @@ export function VehiclePanel({ vehicle }: { vehicle: Vehicle }) {
 
   return (
     <section>
-      <h2>Vehicle on route</h2>
       <button
         type="button"
         className="action"
@@ -38,11 +43,12 @@ export function VehiclePanel({ vehicle }: { vehicle: Vehicle }) {
           setPlaying(!isPlaying);
         }}
       >
+        {isPlaying ? <Pause aria-hidden size={16} /> : <Play aria-hidden size={16} />}
         {isPlaying ? "Pause" : "Play"}
       </button>
       <input
         ref={sliderRef}
-        className="timeline"
+        className="slider"
         type="range"
         aria-label="Time in the lap"
         min={0}
@@ -57,34 +63,23 @@ export function VehiclePanel({ vehicle }: { vehicle: Vehicle }) {
         </span>
         <span>{(vehicle.length / 1000).toFixed(2)} km lap</span>
       </p>
-      <label>
-        Speed
-        <select
-          value={scale}
-          onChange={(e) => {
-            const next = Number(e.target.value);
-            vehicle.setTimeScale(next);
-            setScale(next);
-          }}
-        >
-          {TIME_SCALES.map((value) => (
-            <option key={value} value={value}>
-              {value === 1 ? "Real time (30 km/h)" : `${value}×`}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={isFollowing}
-          onChange={(e) => {
-            vehicle.setFollowing(e.target.checked);
-            setFollowing(e.target.checked);
-          }}
-        />
-        Follow with the camera
-      </label>
+      <Select
+        label="Speed"
+        value={String(scale)}
+        options={TIME_SCALES}
+        onChange={(next) => {
+          vehicle.setTimeScale(Number(next));
+          setScale(Number(next));
+        }}
+      />
+      <Switch
+        label="Follow with the camera"
+        checked={isFollowing}
+        onChange={(next) => {
+          vehicle.setFollowing(next);
+          setFollowing(next);
+        }}
+      />
     </section>
   );
 }

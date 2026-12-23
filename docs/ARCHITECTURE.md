@@ -40,7 +40,7 @@ flowchart LR
 | `src/viewcube` | Navigation cube; reaches the camera only through the `CameraController` interface |
 | `src/bim` | BIM model, its position on the globe, merging by depth, picking and element data |
 | `src/osm` | 3D Tiles themes and building metadata |
-| `src/measure` | Distance math |
+| `src/measure` | Distance and area math, coordinate formatting |
 | `src/vehicle` | Route geometry and the time-dynamic truck |
 | `src/components` | React panels, and the hooks that connect them to the modules above |
 
@@ -98,7 +98,7 @@ The upload uses Cesium's `Texture`, which is exported but not part of the docume
 
 ```mermaid
 flowchart LR
-  tools["Orbit, zoom, ViewCube, ruler"] --> pick["pick(widget, point)"]
+  tools["Orbit, zoom, ViewCube, ruler, footer"] --> pick["pick(widget, point)"]
   pick --> bim{"BIM model visible there?"}
   bim -- yes --> a["Depth picker"]
   bim -- no --> tiles{"Tile, model or terrain?"}
@@ -113,7 +113,7 @@ Every tool receives this function as a parameter. None of them knows that there 
 Cesium's `ScreenSpaceCameraController` still handles panning. `src/camera/navigation.ts` replaces two gestures:
 
 - **Orbit** turns the heading about the vertical of the pivot and the pitch about the camera's own right axis. The horizon stays level even when the pivot is far from the center of the screen. A move that would end under the terrain only turns.
-- **Wheel zoom** covers a fraction of the distance to the surface under the cursor, and stops before it.
+- **Wheel zoom** covers a fraction of the distance to the surface under the cursor, and stops before it. The zoom buttons do the same at the center of the screen.
 
 The ViewCube expresses the camera in the local East-North-Up frame, so it shows the view relative to the local horizon and north, wherever on Earth the camera is. It also works from the keyboard and announces the result to screen readers.
 
@@ -143,7 +143,13 @@ The motion is an `Entity` with sampled properties, so play, pause, speed, scrubb
 
 ## Measurement
 
-The ruler gives the straight distance, the geodesic on the WGS84 ellipsoid (`EllipsoidGeodesic`) and the height difference. The line is SVG placed with `SceneTransforms.worldToWindowCoordinates`: it stays visible where it runs through a building or the BIM model.
+The distance tool gives the straight distance, the geodesic on the WGS84 ellipsoid (`EllipsoidGeodesic`) and the height difference. The area tool projects the points on the ellipsoid and adds up the ring on the sphere of equal area (authalic latitude), so height and slope do not count. The shape is SVG placed with `SceneTransforms.worldToWindowCoordinates`: it stays visible where it runs through a building or the BIM model.
+
+## Layout
+
+The sidebar and the footer sit beside the map, not on top of it. The Cesium ion logo and the data credits therefore stay visible, and the center of the screen is the center of the map. Every sidebar panel stays mounted while hidden, so its settings survive a tab change. On phones the open panel covers the map, and it starts closed.
+
+The footer reads the surface under the cursor at most every 80 ms, and not during a drag: each reading waits for the GPU.
 
 ## When something fails
 

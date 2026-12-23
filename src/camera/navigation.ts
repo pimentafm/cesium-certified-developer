@@ -7,8 +7,8 @@
  *
  * - Orbit pivot: the screen center, the point under the cursor, or Cesium's own
  *   tilt.
- * - Wheel zoom: each notch covers a fraction of the distance to the surface
- *   under the cursor, and can stop before that surface.
+ * - Wheel and button zoom: each notch covers a fraction of the distance to the surface
+ *   under the cursor (the screen center for buttons), and can stop before it.
  *
  * The pure helpers at the top are unit-tested; `installCameraNavigation` wires
  * them to a live widget.
@@ -103,6 +103,8 @@ export function zoomStepMeters(input: ZoomStepInput): number {
 
 export interface CameraNavigation {
   setSettings: (settings: NavigationSettings) => void;
+  /** Zooms at the screen center by a number of wheel notches: positive zooms in. */
+  zoom: (notches: number) => void;
   destroy: () => void;
 }
 
@@ -188,7 +190,7 @@ export function installCameraNavigation(
     if (orbit && e.pointerId === orbit.pointerId) endOrbit();
   };
 
-  // ---- Wheel zoom ----
+  // ---- Wheel and button zoom ----
   const inertia = { direction: new Cartesian3(), meters: 0, frame: 0 };
 
   function cancelInertia() {
@@ -212,19 +214,16 @@ export function installCameraNavigation(
     inertia.frame = requestAnimationFrame(stepInertia);
   };
 
-  const onWheel = (e: WheelEvent) => {
-    if (!controller.enableInputs || !controller.enableZoom) return;
-    e.preventDefault();
-    const cursor = toCanvas(e);
-    const ray = camera.getPickRay(new Cartesian2(cursor.x, cursor.y));
+  const zoomAt = (point: ScreenPoint, notches: number) => {
+    const ray = camera.getPickRay(new Cartesian2(point.x, point.y));
     if (!ray) return;
-    const surface = pick(widget, cursor);
+    const surface = pick(widget, point);
     const surfaceDistance = surface && Cartesian3.distance(camera.positionWC, surface);
     // Zoom still queued along another ray, or the other way, is dropped.
     const isSameRay = Cartesian3.dot(inertia.direction, ray.direction) > 0.999;
-    const pending = isSameRay && inertia.meters * -e.deltaY > 0 ? inertia.meters : 0;
+    const pending = isSameRay && inertia.meters * notches > 0 ? inertia.meters : 0;
     const meters = zoomStepMeters({
-      notches: wheelNotches(e),
+      notches,
       referenceDistance: surfaceDistance ?? Math.max(camera.positionCartographic.height, 10),
       surfaceDistance,
       stopAtSurface: settings.stopZoomAtSurface,
@@ -233,6 +232,14 @@ export function installCameraNavigation(
     inertia.meters = pending + meters;
     Cartesian3.clone(ray.direction, inertia.direction);
     if (!inertia.frame) inertia.frame = requestAnimationFrame(stepInertia);
+  };
+
+  const canZoom = () => controller.enableInputs && controller.enableZoom;
+
+  const onWheel = (e: WheelEvent) => {
+    if (!canZoom()) return;
+    e.preventDefault();
+    zoomAt(toCanvas(e), wheelNotches(e));
   };
 
   // ---- Lifecycle ----
@@ -250,6 +257,9 @@ export function installCameraNavigation(
       settings = next;
       endOrbit();
       applyTilt();
+    },
+    zoom: (notches) => {
+      if (canZoom()) zoomAt(canvasCenter(widget), notches);
     },
     destroy: () => {
       listeners.abort();
