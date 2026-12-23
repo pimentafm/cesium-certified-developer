@@ -64,7 +64,7 @@ export function Sidebar({ panels }: { panels: Record<SidebarTab, ReactNode> }) {
         {TAB_IDS.filter((id) => id !== "help").map(renderTab)}
         <div className="rail-bottom">{renderTab("help")}</div>
       </nav>
-      <div id={PANEL_ID} className="sidebar-panel" hidden={!isOpen}>
+      <div id={PANEL_ID} className={isOpen ? "sidebar-panel open" : "sidebar-panel"}>
         {/* All stay mounted: hiding a panel must not reset what was chosen in it. */}
         {TAB_IDS.map((id) => (
           <div key={id} className="tab" hidden={id !== activeTab}>

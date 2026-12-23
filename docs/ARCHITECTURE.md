@@ -74,7 +74,7 @@ The model is drawn in `preRender`, when the camera of that frame is final. Drawi
 
 ## BIM on the globe
 
-**Placement** (`src/bim/placement.ts`). The conversion script reads latitude and longitude from the `IfcSite`. The ground height comes from `sampleTerrainMostDetailed`. Together with a heading they give an origin and three axes in Earth-centered coordinates.
+**Placement** (`src/bim/placement.ts`). The conversion script reads latitude and longitude from the `IfcSite`. In this file they lie over a road and a lake, so `MOVED_TO` in `src/config.ts` replaces them with an open lot about 60 m away. The ground height comes from `sampleTerrainMostDetailed`. Together with a heading they give an origin and three axes in Earth-centered coordinates.
 
 **Precision.** The model is never moved to the globe. The camera is moved to the model:
 
@@ -151,7 +151,7 @@ The shape is SVG placed with `SceneTransforms.worldToWindowCoordinates`: it stay
 
 ## Layout
 
-The sidebar and the footer sit beside the map, not on top of it. The Cesium ion logo and the data credits therefore stay visible, and the center of the screen is the center of the map. Every sidebar panel stays mounted while hidden, so its settings survive a tab change. On phones the open panel covers the map, and it starts closed.
+The icon rail and the footer sit beside the map. The sidebar panel slides over it, because resizing the globe would redraw it on every frame of the animation. The map buttons, the Cesium ion logo and the data credits move aside with the panel, so they stay visible. Every sidebar panel stays mounted while hidden, so its settings survive a tab change. On phones the open panel covers the map, and it starts closed.
 
 The footer reads the surface under the cursor at most every 80 ms, and not during a drag: each reading waits for the GPU.
 
