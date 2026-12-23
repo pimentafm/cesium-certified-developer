@@ -1,4 +1,4 @@
-# Cesium BIM Inspector
+# BIM Globe
 
 Inspect BIM models in their real-world context, on a CesiumJS globe. Work in progress.
 
@@ -51,3 +51,7 @@ The BIM model is drawn on its own canvas over the globe, so terrain, buildings a
 
 - Truck: [CesiumMilkTruck](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMilkTruck), © 2017 Cesium, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The Cesium logo on it is a trademark of Cesium.
 - Route (`src/vehicle/route.json`): © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
+
+## License
+
+The source code is under the [Apache License 2.0](LICENSE). The truck, the route and the building model have their own terms: see [NOTICE](NOTICE).

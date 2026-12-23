@@ -55,7 +55,7 @@ export function App() {
         onBuildingsChange={setBuildings}
       />
       <aside className="panel">
-        <h1>Cesium BIM Inspector</h1>
+        <h1>BIM Globe</h1>
         <LayerPanel statuses={statuses} hasToken={HAS_TOKEN} />
         {buildings && <ThemePanel theme={theme} onChange={setTheme} />}
         {widget && (

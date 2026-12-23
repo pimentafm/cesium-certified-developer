@@ -1,0 +1,10 @@
+BIM Globe
+Copyright 2026 Fernando Pimenta
+
+The Apache License 2.0 covers the source code. These files have their own terms:
+
+- public/models/truck.glb: CesiumMilkTruck, (c) 2017 Cesium, CC BY 4.0.
+  The Cesium logo on it is a trademark of Cesium.
+- src/vehicle/route.json: (c) OpenStreetMap contributors, ODbL 1.0.
+- public/models/building.frag: third-party building model, published here with
+  permission for this demo. Not licensed for reuse.
