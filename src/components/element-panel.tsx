@@ -1,7 +1,7 @@
-import type { BimElement } from "../bim/element";
+import type { InspectedElement } from "../bim/element";
 
-/** Properties of the selected BIM element. */
-export function ElementPanel({ element, onClose }: { element: BimElement; onClose: () => void }) {
+/** Properties of the selected BIM element or building. */
+export function ElementPanel({ element, onClose }: { element: InspectedElement; onClose: () => void }) {
   return (
     <section className="panel element-panel" aria-label="Selected element">
       <button type="button" className="close" onClick={onClose} aria-label="Clear selection">

@@ -10,5 +10,8 @@ export const BUILDING = {
   heading: 0,
 };
 
+/** Kept apart from every building theme color. */
+export const SELECTION_COLOR = "#ff2fd6";
+
 /** Opening view, looking at the building. */
 export const HOME_VIEW = { headingDegrees: 320, pitchDegrees: -25, range: 260, targetHeight: 800 };

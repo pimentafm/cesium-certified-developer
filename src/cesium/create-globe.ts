@@ -1,6 +1,7 @@
 import { Cartesian3, HeadingPitchRange, Math as CesiumMath, Matrix4 } from "@cesium/core";
 import {
   buildModuleUrl,
+  type Cesium3DTileset,
   CesiumWidget,
   createOsmBuildingsAsync,
   EllipsoidTerrainProvider,
@@ -16,6 +17,8 @@ interface GlobeOptions {
   container: HTMLElement;
   ionToken: string | undefined;
   onLayerStatus: (layer: LayerId, status: LayerStatus) => void;
+  /** The OSM Buildings tileset is on the globe. */
+  onBuildings: (tileset: Cesium3DTileset) => void;
   /** Rendering stopped and will not resume. */
   onRenderError: (message: string) => void;
 }
@@ -34,7 +37,13 @@ function bundledImagery(): ImageryLayer {
  * Uses CesiumWidget rather than Viewer: the app brings its own UI, so the
  * widgets package would only add weight.
  */
-export function createGlobe({ container, ionToken, onLayerStatus, onRenderError }: GlobeOptions): CesiumWidget {
+export function createGlobe({
+  container,
+  ionToken,
+  onLayerStatus,
+  onBuildings,
+  onRenderError,
+}: GlobeOptions): CesiumWidget {
   if (ionToken) Ion.defaultAccessToken = ionToken;
 
   const widget = new CesiumWidget(container, {
@@ -84,6 +93,7 @@ export function createGlobe({ container, ionToken, onLayerStatus, onRenderError 
         return;
       }
       scene.primitives.add(tileset);
+      onBuildings(tileset);
       report("buildings", { state: "ready" });
     }, reportError("buildings"));
   }

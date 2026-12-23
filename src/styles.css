@@ -31,6 +31,8 @@ main,
   top: 12px;
   left: 12px;
   width: min(280px, calc(100vw - 24px));
+  max-height: calc(100dvh - 60px);
+  overflow: auto;
 }
 
 .panel h1,
@@ -164,7 +166,8 @@ main,
   display: none;
 }
 
-.element-panel {
+.element-panel,
+.measure-panel {
   top: auto;
   right: 12px;
   bottom: 40px;
@@ -175,7 +178,8 @@ main,
   overflow-wrap: anywhere;
 }
 
-.element-panel h2 {
+.element-panel h2,
+.measure-panel h2 {
   padding-right: 28px;
 }
 
@@ -184,27 +188,27 @@ main,
   font-size: 13px;
 }
 
-.element-panel dl {
+.panel dl {
   margin: 0;
 }
 
-.element-panel dl div {
+.panel dl div {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   padding: 2px 0;
 }
 
-.element-panel dt {
+.panel dt {
   color: #aebbc8;
 }
 
-.element-panel dd {
+.panel dd {
   margin: 0;
   text-align: right;
 }
 
-.element-panel .close {
+.panel .close {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -215,4 +219,63 @@ main,
   background: none;
   border: 0;
   cursor: pointer;
+}
+
+.panel .legend {
+  margin-top: 6px;
+}
+
+.panel .legend li {
+  flex-wrap: nowrap;
+  gap: 8px;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 2px 0;
+}
+
+.swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.panel .action {
+  width: 100%;
+  padding: 7px;
+  color: inherit;
+  font: inherit;
+  background: #24303c;
+  border: 1px solid #4a5a6b;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.panel .action[aria-pressed="true"] {
+  background: #2b5ca8;
+  border-color: #7ea4f2;
+}
+
+.measure-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.measure-overlay line {
+  stroke: #ffd84d;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 1px #000);
+}
+
+.measure-overlay circle {
+  fill: #ffd84d;
+  stroke: #12181f;
+  stroke-width: 2;
+}
+
+main:has(.measure-overlay) .globe canvas {
+  cursor: crosshair;
 }

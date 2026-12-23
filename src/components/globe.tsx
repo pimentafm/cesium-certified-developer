@@ -1,4 +1,4 @@
-import type { CesiumWidget } from "@cesium/engine";
+import type { Cesium3DTileset, CesiumWidget } from "@cesium/engine";
 import { useCallback } from "react";
 import { createGlobe } from "../cesium/create-globe";
 import { describeError, type LayerId, type LayerStatus } from "../cesium/layer-status";
@@ -10,14 +10,22 @@ interface GlobeProps {
   onFatalError: (message: string) => void;
   /** Called with the live widget, and with null right before it is destroyed. */
   onWidgetChange: (widget: CesiumWidget | null) => void;
+  /** Called with the OSM Buildings tileset once loaded, and with null right before it is destroyed. */
+  onBuildingsChange: (tileset: Cesium3DTileset | null) => void;
 }
 
-export function Globe({ onLayerStatus, onFatalError, onWidgetChange }: GlobeProps) {
+export function Globe({ onLayerStatus, onFatalError, onWidgetChange, onBuildingsChange }: GlobeProps) {
   const mount = useCallback(
     (container: HTMLDivElement) => {
       let widget: CesiumWidget;
       try {
-        widget = createGlobe({ container, ionToken: ION_TOKEN, onLayerStatus, onRenderError: onFatalError });
+        widget = createGlobe({
+          container,
+          ionToken: ION_TOKEN,
+          onLayerStatus,
+          onBuildings: onBuildingsChange,
+          onRenderError: onFatalError,
+        });
       } catch (error) {
         console.error("The globe could not start", error);
         onFatalError(describeError(error));
@@ -25,11 +33,12 @@ export function Globe({ onLayerStatus, onFatalError, onWidgetChange }: GlobeProp
       }
       onWidgetChange(widget);
       return () => {
+        onBuildingsChange(null);
         onWidgetChange(null);
         widget.destroy();
       };
     },
-    [onLayerStatus, onFatalError, onWidgetChange],
+    [onLayerStatus, onFatalError, onWidgetChange, onBuildingsChange],
   );
 
   return <div ref={mount} className="globe" />;

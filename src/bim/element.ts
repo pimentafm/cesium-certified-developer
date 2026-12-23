@@ -5,13 +5,17 @@ export interface PropertyGroup {
   properties: { name: string; value: string }[];
 }
 
-export interface BimElement {
-  localId: number;
+/** What the panel shows about a selected thing. */
+export interface InspectedElement {
   name: string;
-  /** IFC class, e.g. IFCDOOR. */
+  /** What it is, e.g. the IFC class IFCDOOR. */
   category: string;
   storey: string | null;
   groups: PropertyGroup[];
+}
+
+export interface BimElement extends InspectedElement {
+  localId: number;
 }
 
 /** What to read for {@link parseElement}: attributes, property sets and storey. */

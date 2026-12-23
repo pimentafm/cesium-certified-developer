@@ -4,12 +4,13 @@ import { type FragmentsModel, FragmentsModels, RenderedFaces } from "@thatopen/f
 import workerUrl from "@thatopen/fragments/worker?url";
 import * as THREE from "three";
 import type { ScreenPoint } from "../camera/focus";
+import { SELECTION_COLOR } from "../config";
 import { DepthPicker } from "./depth-picker";
 import { type BimElement, ELEMENT_DATA_CONFIG, parseElement } from "./element";
 import { createPlacement, fitDepthRange, type GeoPosition, modelToWorld, syncCamera } from "./placement";
 
 const SELECTION_MATERIAL = {
-  color: new THREE.Color("#ff8a3d"),
+  color: new THREE.Color(SELECTION_COLOR),
   renderedFaces: RenderedFaces.TWO,
   opacity: 1,
   transparent: false,
