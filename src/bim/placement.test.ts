@@ -3,7 +3,7 @@ import { type PerspectiveFrustum } from "@cesium/engine";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { createTestCamera } from "../camera/test-camera";
-import { createPlacement, fitDepthRange, modelToWorld, syncCamera, worldToModel } from "./placement";
+import { createMoveDetector, createPlacement, fitDepthRange, modelToWorld, syncCamera, worldToModel } from "./placement";
 
 const placement = createPlacement({ longitude: -81.69, latitude: 12.58, height: 5, heading: 30 });
 
@@ -61,5 +61,29 @@ describe("syncCamera", () => {
       expect(Math.abs(ndc.x - clip.x / clip.w) * 640).toBeLessThan(0.01);
       expect(Math.abs(ndc.y - clip.y / clip.w) * 360).toBeLessThan(0.01);
     }
+  });
+});
+
+describe("createMoveDetector", () => {
+  const newCamera = () => createTestCamera(placement.origin, 0.7, -0.4, 200);
+
+  it("ignores the rounding of a camera at rest", () => {
+    const camera = newCamera();
+    const hasMoved = createMoveDetector();
+    expect(hasMoved(camera)).toBe(true);
+    camera.direction.x += 1e-15;
+    camera.up.y -= 1e-15;
+    expect(hasMoved(camera)).toBe(false);
+  });
+
+  it("notices a slow move and a new field of view", () => {
+    const camera = newCamera();
+    const hasMoved = createMoveDetector();
+    hasMoved(camera);
+    camera.moveForward(0.001);
+    expect(hasMoved(camera)).toBe(true);
+    (camera.frustum as InstanceType<typeof PerspectiveFrustum>).fov = 0.5;
+    expect(hasMoved(camera)).toBe(true);
+    expect(hasMoved(camera)).toBe(false);
   });
 });

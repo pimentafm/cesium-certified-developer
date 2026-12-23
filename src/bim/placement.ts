@@ -82,6 +82,33 @@ export function syncCamera(target: THREE.PerspectiveCamera, source: Camera, plac
 }
 
 /**
+ * Returns a function that tells whether the camera moved since it last said so.
+ *
+ * Cesium normalizes the camera axes on every frame, which changes their last
+ * digits even when nothing moves. Fragments takes any change for a new view and
+ * answers with an update, which draws a frame: an endless loop.
+ */
+export function createMoveDetector(): (camera: Camera) => boolean {
+  const last = { position: new Cartesian3(), direction: new Cartesian3(), up: new Cartesian3(), fov: 0, aspect: 0 };
+  return ({ positionWC, directionWC, upWC, frustum }) => {
+    const { fovy = 0, aspectRatio = 0 } = frustum as InstanceType<typeof PerspectiveFrustum>;
+    const isSame =
+      Cartesian3.equalsEpsilon(positionWC, last.position, 0, 1e-6) &&
+      Cartesian3.equalsEpsilon(directionWC, last.direction, 0, 1e-10) &&
+      Cartesian3.equalsEpsilon(upWC, last.up, 0, 1e-10) &&
+      fovy === last.fov &&
+      aspectRatio === last.aspect;
+    if (isSame) return false;
+    Cartesian3.clone(positionWC, last.position);
+    Cartesian3.clone(directionWC, last.direction);
+    Cartesian3.clone(upWC, last.up);
+    last.fov = fovy;
+    last.aspect = aspectRatio;
+    return true;
+  };
+}
+
+/**
  * Fits the depth range to the model. Cesium's own range spans the whole globe,
  * which would leave a single depth buffer too coarse to sort walls.
  */

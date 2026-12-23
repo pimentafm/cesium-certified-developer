@@ -9,7 +9,7 @@ import { SELECTION_COLOR } from "../config";
 import { Compositor } from "./compositor";
 import { DepthPicker } from "./depth-picker";
 import { type BimElement, ELEMENT_DATA_CONFIG, parseElement } from "./element";
-import { createPlacement, fitDepthRange, type GeoPosition, modelToWorld, syncCamera, worldToModel } from "./placement";
+import { createMoveDetector, createPlacement, fitDepthRange, type GeoPosition, modelToWorld, syncCamera, worldToModel } from "./placement";
 
 const SELECTION_MATERIAL = {
   color: new THREE.Color(SELECTION_COLOR),
@@ -100,9 +100,12 @@ export async function createBimOverlay(
 
   let isShown = true;
   let isVisible = false;
+  const hasMoved = createMoveDetector();
   const draw = () => {
-    syncCamera(camera, widget.camera, placement);
-    fitDepthRange(camera, bounds);
+    if (hasMoved(widget.camera)) {
+      syncCamera(camera, widget.camera, placement);
+      fitDepthRange(camera, bounds);
+    }
     isVisible = isShown && camera.position.length() <= MAX_DISTANCE;
     if (isVisible) compositor.draw(threeScene, camera);
     else compositor.hide();
