@@ -27,13 +27,19 @@ export function HelpPanel() {
         <h3>Documentation</h3>
         <ul>
           <li>
-            <a href={`${REPOSITORY}/blob/main/docs/NARRATIVE.md`}>Project narrative</a>
+            <a href={`${REPOSITORY}/blob/main/docs/NARRATIVE.md`} target="_blank" rel="noreferrer">
+              Project narrative
+            </a>
           </li>
           <li>
-            <a href={`${REPOSITORY}/blob/main/docs/ARCHITECTURE.md`}>Architecture</a>
+            <a href={`${REPOSITORY}/blob/main/docs/ARCHITECTURE.md`} target="_blank" rel="noreferrer">
+              Architecture
+            </a>
           </li>
           <li>
-            <a href={REPOSITORY}>Source code</a>
+            <a href={REPOSITORY} target="_blank" rel="noreferrer">
+              Source code
+            </a>
           </li>
         </ul>
       </section>

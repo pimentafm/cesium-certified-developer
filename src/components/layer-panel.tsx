@@ -33,7 +33,7 @@ export function LayerPanel({ statuses, visible, onToggle, zoomTo, hasToken }: La
                   type="button"
                   className="zoom-to"
                   aria-label={`Zoom to ${LAYER_LABELS[id]}`}
-                  title={visible[id] ? "Zoom to" : "Turn the layer on to zoom to it"}
+                  data-tooltip={visible[id] ? "Zoom to" : "Turn the layer on to zoom to it"}
                   disabled={!visible[id]}
                   onClick={zoom}
                 >

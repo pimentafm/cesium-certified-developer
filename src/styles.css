@@ -299,6 +299,14 @@ footer dd {
     left: 0;
     translate: none;
   }
+
+  /* Beside the button, the edge of the panel would cut it. */
+  .zoom-to[data-tooltip]:is(:hover, :focus-visible)::after {
+    top: calc(100% + 4px);
+    right: 0;
+    left: auto;
+    translate: none;
+  }
 }
 
 /* The open panel covers the map; the rail keeps its place. */
@@ -417,7 +425,7 @@ footer dd {
 }
 
 .zoom-to:disabled {
-  opacity: 0.4;
+  color: var(--input); /* not opacity, which would also fade the tooltip */
   cursor: default;
 }
 
