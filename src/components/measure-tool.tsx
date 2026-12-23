@@ -8,16 +8,18 @@ import {
 import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SurfacePicker } from "../camera/focus";
+import { sampleKnownHeights } from "../cesium/terrain-height";
 import {
   formatArea,
   formatMeters,
   isBehindGlobe,
-  measure,
   measureArea,
   type MeasureKind,
+  measurePath,
 } from "../measure/measure";
+import { measureOnTerrain } from "../measure/on-terrain";
 
-const MIN_AREA_POINTS = 3;
+const MIN_POINTS: Record<MeasureKind, number> = { distance: 2, area: 3 };
 
 interface MeasureToolProps {
   widget: CesiumWidget;
@@ -28,23 +30,22 @@ interface MeasureToolProps {
 }
 
 /**
- * Measures the distance between two clicked points, or the area inside several,
- * on the BIM model, buildings or terrain.
+ * Measures the way through the clicked points, or the area inside them, on the
+ * BIM model, buildings or terrain.
  *
  * The shape is SVG on top of the globe, so it stays visible when it runs through
  * a building or the BIM model.
  */
 export function MeasureTool({ widget, pick, kind, onClose }: MeasureToolProps) {
   const [points, setPoints] = useState<Cartesian3[]>([]);
-  // A distance ends at its second point, an area when the user says so.
-  const [isAreaDone, setAreaDone] = useState(false);
-  const isDone = kind === "distance" ? points.length === 2 : isAreaDone;
+  const [isDone, setDone] = useState(false);
+  const onTerrain = useTerrainMeasure(widget, kind, points);
   const svgRef = useRef<SVGSVGElement>(null);
   // A double-click arrives as two clicks; the second must not repeat the point.
   const lastClickRef = useRef({ x: 0, y: 0, time: -Infinity });
 
-  const finishArea = useCallback(() => {
-    if (kind === "area" && points.length >= MIN_AREA_POINTS) setAreaDone(true);
+  const finish = useCallback(() => {
+    if (points.length >= MIN_POINTS[kind]) setDone(true);
   }, [kind, points]);
 
   useEffect(() => {
@@ -56,27 +57,27 @@ export function MeasureTool({ widget, pick, kind, onClose }: MeasureToolProps) {
       const isRepeat = time - last.time < 500 && Math.hypot(x - last.x, y - last.y) < 5;
       lastClickRef.current = { x, y, time };
       if (isRepeat) {
-        finishArea();
+        finish();
         return;
       }
       const point = pick(widget, position);
       if (!point) return;
       setPoints((current) => (isDone ? [point] : [...current, point]));
-      setAreaDone(false);
+      setDone(false);
     }, ScreenSpaceEventType.LEFT_CLICK);
     return () => clicks.destroy();
-  }, [widget, pick, isDone, finishArea]);
+  }, [widget, pick, isDone, finish]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return; // Esc closed an open list
       if (event.key === "Escape") onClose();
       // On a focused control, Enter belongs to that control.
-      else if (event.key === "Enter" && !(event.target as Element).closest("button, a, input, [role=option]")) finishArea();
+      else if (event.key === "Enter" && !(event.target as Element).closest("button, a, input, [role=option]")) finish();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose, finishArea]);
+  }, [onClose, finish]);
 
   // Moves the SVG with the camera, outside React: this runs every frame.
   useEffect(() => {
@@ -94,21 +95,37 @@ export function MeasureTool({ widget, pick, kind, onClose }: MeasureToolProps) {
         circle.setAttribute("cx", String(at.x));
         circle.setAttribute("cy", String(at.y));
       });
-      // Not drawn at all when a corner is out of view behind the camera or globe.
-      const corners = screen.every((at) => at !== undefined) ? screen : [];
-      // With two points it is just the line between them.
-      svg.querySelector("polygon")!.setAttribute("points", corners.map(({ x, y }) => `${x},${y}`).join(" "));
+      svg.querySelectorAll("text").forEach((label, i) => {
+        const at = screen[i + 1]; // the first point has no label
+        label.style.display = at ? "" : "none";
+        if (!at) return;
+        label.setAttribute("x", String(at.x + 10));
+        label.setAttribute("y", String(at.y - 10));
+      });
+      // A leg is left out when one of its ends is behind the camera or globe, and an area as a whole.
+      const legs = screen.slice(1).map((to, i) => {
+        const from = screen[i];
+        return from && to ? `M${from.x} ${from.y}L${to.x} ${to.y}` : "";
+      });
+      const ring = screen.every((at) => at !== undefined) ? screen.map(({ x, y }) => `${x} ${y}`) : [];
+      const shape = kind === "distance" ? legs.join("") : ring.length ? `M${ring.join("L")}Z` : "";
+      svg.querySelector("path")!.setAttribute("d", shape);
     };
     place();
     return scene.postRender.addEventListener(place);
-  }, [widget, points]);
+  }, [widget, kind, points]);
+
+  const labels = kind === "distance" && points.length > 2 ? measurePath(points).reached.slice(1) : [];
 
   return (
     <>
       <svg ref={svgRef} className="measure-overlay" aria-hidden="true">
-        <polygon />
+        <path />
         {points.map((_, i) => (
           <circle key={i} r={5} />
+        ))}
+        {labels.map((meters, i) => (
+          <text key={i}>{formatMeters(meters)}</text>
         ))}
       </svg>
       <section className="panel floating measure-panel" aria-label="Measurement">
@@ -117,7 +134,7 @@ export function MeasureTool({ widget, pick, kind, onClose }: MeasureToolProps) {
         </button>
         <h2>{kind === "distance" ? "Measure distance" : "Measure area"}</h2>
         <div aria-live="polite">
-          <Results kind={kind} points={points} />
+          <Results kind={kind} points={points} onTerrain={onTerrain} />
           <p>{hint(kind, points.length, isDone)}</p>
         </div>
       </section>
@@ -128,26 +145,60 @@ export function MeasureTool({ widget, pick, kind, onClose }: MeasureToolProps) {
 function hint(kind: MeasureKind, count: number, isDone: boolean): string {
   if (isDone) return "Click again to start over. Esc to close.";
   if (count === 0) return "Click the first point.";
-  if (kind === "distance") return "Click the second point.";
-  const missing = MIN_AREA_POINTS - count;
+  const missing = MIN_POINTS[kind] - count;
   if (missing > 0) return `Click ${missing} more point${missing > 1 ? "s" : ""}.`;
   return "Click to add points. Double-click or Enter to finish.";
 }
 
-function Results({ kind, points }: { kind: MeasureKind; points: Cartesian3[] }) {
-  if (points.length < (kind === "area" ? MIN_AREA_POINTS : 2)) return null;
+/** Measured along the terrain: undefined while it loads, null when there is no terrain. */
+type TerrainMeasure = number | null | undefined;
+
+function useTerrainMeasure(widget: CesiumWidget, kind: MeasureKind, points: Cartesian3[]): TerrainMeasure {
+  const [result, setResult] = useState<{ points: Cartesian3[]; value: number | null } | null>(null);
+
+  useEffect(() => {
+    if (points.length < MIN_POINTS[kind]) return;
+    let isCurrent = true;
+    const show = (value: number | null) => {
+      if (isCurrent) setResult({ points, value });
+    };
+    measureOnTerrain(kind, points, (samples) => sampleKnownHeights(widget, samples)).then(show, (error: unknown) => {
+      console.error("The terrain could not be measured", error);
+      show(null);
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [widget, kind, points]);
+
+  // A result for earlier points is out of date.
+  return result?.points === points ? result.value : undefined;
+}
+
+interface ResultsProps {
+  kind: MeasureKind;
+  points: Cartesian3[];
+  onTerrain: TerrainMeasure;
+}
+
+function Results({ kind, points, onTerrain }: ResultsProps) {
+  if (points.length < MIN_POINTS[kind]) return null;
+  const terrainText = (format: (value: number) => string) =>
+    onTerrain === undefined ? "…" : onTerrain === null ? "No terrain data" : format(onTerrain);
   let rows: [string, string][];
   if (kind === "area") {
     const { area, perimeter } = measureArea(points);
     rows = [
       ["Horizontal area (WGS84)", formatArea(area)],
+      ["Area on the terrain", terrainText(formatArea)],
       ["Perimeter", formatMeters(perimeter)],
     ];
   } else {
-    const { straight, ground, height } = measure(points[0]!, points[1]!);
+    const { straight, ground, height } = measurePath(points);
     rows = [
-      ["Straight line", formatMeters(straight)],
+      ["Point to point", formatMeters(straight)],
       ["Horizontal (WGS84)", formatMeters(ground)],
+      ["On the terrain", terrainText(formatMeters)],
       ["Height difference", formatMeters(height)],
     ];
   }

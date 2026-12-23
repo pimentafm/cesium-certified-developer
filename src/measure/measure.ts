@@ -2,22 +2,27 @@ import { Cartesian3, Cartographic, EllipsoidGeodesic, Math as CesiumMath } from 
 
 export type MeasureKind = "distance" | "area";
 
-export interface Measurement {
-  /** Straight line through space (m). */
+export interface PathMeasurement {
+  /** Straight lines through space, from point to point (m). */
   straight: number;
   /** Along the WGS84 ellipsoid, ignoring height (m). */
   ground: number;
-  /** Height of the second point above the first (m). */
+  /** Height of the last point above the first (m). */
   height: number;
+  /** Straight distance covered on reaching each point (m); 0 at the first. */
+  reached: number[];
 }
 
-export function measure(from: Cartesian3, to: Cartesian3): Measurement {
-  const [start, end] = [Cartographic.fromCartesian(from), Cartographic.fromCartesian(to)];
-  return {
-    straight: Cartesian3.distance(from, to),
-    ground: new EllipsoidGeodesic(start, end).surfaceDistance,
-    height: end.height - start.height,
-  };
+/** Adds up the way through the points, which needs at least one of them. */
+export function measurePath(points: Cartesian3[]): PathMeasurement {
+  const stops = points.map((point) => Cartographic.fromCartesian(point));
+  const reached = [0];
+  let ground = 0;
+  for (let i = 1; i < points.length; i++) {
+    reached.push(reached[i - 1]! + Cartesian3.distance(points[i - 1]!, points[i]!));
+    ground += new EllipsoidGeodesic(stops[i - 1]!, stops[i]!).surfaceDistance;
+  }
+  return { straight: reached.at(-1)!, ground, height: stops.at(-1)!.height - stops[0]!.height, reached };
 }
 
 const WGS84_E2 = 0.00669437999014;

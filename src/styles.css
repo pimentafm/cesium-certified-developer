@@ -779,7 +779,7 @@ footer dd {
   pointer-events: none;
 }
 
-.measure-overlay polygon {
+.measure-overlay path {
   fill: rgb(255 216 77 / 20%);
   stroke: #ffd84d;
   stroke-width: 3;
@@ -790,6 +790,16 @@ footer dd {
   fill: #ffd84d;
   stroke: #12181f;
   stroke-width: 2;
+}
+
+.measure-overlay text {
+  fill: #fff;
+  stroke: #12181f;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 main:has(.measure-overlay) .globe canvas {

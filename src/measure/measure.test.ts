@@ -1,30 +1,40 @@
 import { Cartesian3 } from "@cesium/core";
 import { describe, expect, it } from "vitest";
-import { formatArea, formatMeters, isBehindGlobe, measure, measureArea } from "./measure";
+import { formatArea, formatMeters, isBehindGlobe, measureArea, measurePath } from "./measure";
 
 const at = (longitude: number, latitude: number, height = 0) => Cartesian3.fromDegrees(longitude, latitude, height);
 
-describe("measure", () => {
+describe("measurePath", () => {
   it("measures straight up", () => {
-    const { straight, ground, height } = measure(at(-43.98, -19.86, 800), at(-43.98, -19.86, 830));
+    const { straight, ground, height } = measurePath([at(-43.98, -19.86, 800), at(-43.98, -19.86, 830)]);
     expect(straight).toBeCloseTo(30, 4);
     expect(ground).toBeCloseTo(0, 4);
     expect(height).toBeCloseTo(30, 4);
   });
 
   it("is negative going down", () => {
-    expect(measure(at(0, 0, 10), at(0, 0, 4)).height).toBeCloseTo(-6, 4);
+    expect(measurePath([at(0, 0, 10), at(0, 0, 4)]).height).toBeCloseTo(-6, 4);
   });
 
   it("follows the ellipsoid, so the ground distance is longer than the straight line", () => {
-    const { straight, ground } = measure(at(0, 0), at(1, 0));
+    const { straight, ground } = measurePath([at(0, 0), at(1, 0)]);
     expect(ground).toBeCloseTo((Math.PI / 180) * 6378137, 1);
     expect(straight).toBeLessThan(ground);
   });
 
   it("is zero between a point and itself", () => {
     const point = at(-43.98, -19.86, 800);
-    expect(measure(point, point)).toEqual({ straight: 0, ground: 0, height: 0 });
+    expect(measurePath([point, point])).toEqual({ straight: 0, ground: 0, height: 0, reached: [0, 0] });
+  });
+
+  it("adds up every leg, there and back", () => {
+    const [a, b] = [at(0, 0, 10), at(0.001, 0, 10)];
+    const leg = measurePath([a, b]);
+    const { straight, ground, height, reached } = measurePath([a, b, a, b]);
+    expect(straight).toBeCloseTo(3 * leg.straight, 6);
+    expect(ground).toBeCloseTo(3 * leg.ground, 6);
+    expect(height).toBeCloseTo(0, 6);
+    expect(reached).toEqual([0, 1, 2, 3].map((n) => expect.closeTo(n * leg.straight, 6)));
   });
 });
 

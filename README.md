@@ -33,7 +33,7 @@ Without a token the app still opens with the BIM model, on the low-resolution im
 
 - **BIM in context**: an IFC model at its real coordinates. Click an element to read its properties.
 - **3D Tiles metadata**: color the surrounding OSM Buildings by use, height, or whether that height was mapped or estimated. Click a building to read its OpenStreetMap tags.
-- **Measurement**: straight, horizontal (WGS84 geodesic) and height distances between points on the model, buildings or terrain, and the area inside several points.
+- **Measurement**: the distance along any number of points on the model, buildings or terrain, with a running total, and the area inside them. Both are given on the WGS84 ellipsoid and along the terrain.
 - **Time-dynamic vehicle**: an animated glTF truck drives a loop of real streets on the Cesium clock. Play, scrub, change the speed or follow it with the camera.
 - **Layers**: turn the imagery, terrain, OSM Buildings, BIM model and truck on or off. Turning the terrain off hides the ground, which shows what is below it. The BIM model and the truck also have a button that takes the camera to them.
 - **Navigation**: orbit around the point under the cursor, zoom that stops at surfaces, zoom buttons, and a ViewCube with a compass. The footer shows the longitude, latitude and altitude under the cursor.
