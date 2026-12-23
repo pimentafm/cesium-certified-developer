@@ -1,0 +1,14 @@
+.agentry/
+.vscode*
+
+node_modules/
+dist/
+public/cesium/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Source model; the app uses public/models/building.frag
+*.ifc

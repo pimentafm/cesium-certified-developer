@@ -1,0 +1,102 @@
+import { Cartesian3, HeadingPitchRange, Math as CesiumMath, Matrix4 } from "@cesium/core";
+import {
+  buildModuleUrl,
+  CesiumWidget,
+  createOsmBuildingsAsync,
+  EllipsoidTerrainProvider,
+  ImageryLayer,
+  Ion,
+  Terrain,
+  TileMapServiceImageryProvider,
+} from "@cesium/engine";
+import { BUILDING, HOME_VIEW } from "../config";
+import { describeError, type LayerId, type LayerStatus } from "./layer-status";
+
+interface GlobeOptions {
+  container: HTMLElement;
+  ionToken: string | undefined;
+  onLayerStatus: (layer: LayerId, status: LayerStatus) => void;
+  /** Rendering stopped and will not resume. */
+  onRenderError: (message: string) => void;
+}
+
+/** Low-resolution imagery shipped with Cesium; needs no ion account. */
+function bundledImagery(): ImageryLayer {
+  return ImageryLayer.fromProviderAsync(
+    TileMapServiceImageryProvider.fromUrl(buildModuleUrl("Assets/Textures/NaturalEarthII")),
+  );
+}
+
+/**
+ * Creates the globe and starts loading its layers. Each layer fails on its own:
+ * the globe falls back to bundled imagery and a smooth ellipsoid. Throws if WebGL is not available.
+ *
+ * Uses CesiumWidget rather than Viewer: the app brings its own UI, so the
+ * widgets package would only add weight.
+ */
+export function createGlobe({ container, ionToken, onLayerStatus, onRenderError }: GlobeOptions): CesiumWidget {
+  if (ionToken) Ion.defaultAccessToken = ionToken;
+
+  const widget = new CesiumWidget(container, {
+    baseLayer: false,
+    // Draw only when something changes, instead of 60 fps while idle. Changes
+    // that Cesium cannot detect must call scene.requestRender().
+    requestRenderMode: true,
+    maximumRenderTimeChange: Infinity,
+    showRenderLoopErrors: false,
+  });
+  const { scene } = widget;
+  scene.globe.depthTestAgainstTerrain = true;
+  scene.renderError.addEventListener((_scene: unknown, error: unknown) => onRenderError(describeError(error)));
+
+  // Callbacks can arrive after the widget is destroyed (React unmount).
+  const report = (layer: LayerId, status: LayerStatus) => {
+    if (widget.isDestroyed()) return;
+    onLayerStatus(layer, status);
+    scene.requestRender();
+  };
+  const reportError = (layer: LayerId) => (error: unknown) => {
+    console.error(`Layer "${layer}" failed to load`, error);
+    report(layer, { state: "error", message: describeError(error) });
+  };
+
+  const imagery = ionToken ? ImageryLayer.fromWorldImagery({}) : bundledImagery();
+  imagery.readyEvent.addEventListener(() => report("imagery", { state: "ready" }));
+  imagery.errorEvent.addEventListener((error: unknown) => {
+    reportError("imagery")(error);
+    if (ionToken && !widget.isDestroyed()) scene.imageryLayers.add(bundledImagery());
+  });
+  scene.imageryLayers.add(imagery);
+
+  if (ionToken) {
+    const terrain = Terrain.fromWorldTerrain({ requestVertexNormals: true });
+    terrain.readyEvent.addEventListener(() => report("terrain", { state: "ready" }));
+    terrain.errorEvent.addEventListener((error: unknown) => {
+      reportError("terrain")(error);
+      // The globe is not drawn at all until it has a terrain provider.
+      if (!widget.isDestroyed()) scene.terrainProvider = new EllipsoidTerrainProvider();
+    });
+    scene.setTerrain(terrain);
+
+    createOsmBuildingsAsync().then((tileset) => {
+      if (widget.isDestroyed()) {
+        tileset.destroy();
+        return;
+      }
+      scene.primitives.add(tileset);
+      report("buildings", { state: "ready" });
+    }, reportError("buildings"));
+  }
+
+  widget.camera.lookAt(
+    Cartesian3.fromDegrees(BUILDING.longitude, BUILDING.latitude, HOME_VIEW.targetHeight),
+    new HeadingPitchRange(
+      CesiumMath.toRadians(HOME_VIEW.headingDegrees),
+      CesiumMath.toRadians(HOME_VIEW.pitchDegrees),
+      HOME_VIEW.range,
+    ),
+  );
+  widget.camera.lookAtTransform(Matrix4.IDENTITY); // hand the camera back to the globe
+
+  return widget;
+}
