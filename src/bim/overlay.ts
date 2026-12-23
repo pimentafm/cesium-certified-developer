@@ -1,14 +1,15 @@
-import { type Cartesian3, Cartographic } from "@cesium/core";
+import { Cartesian3, Cartographic } from "@cesium/core";
 import type { CesiumWidget } from "@cesium/engine";
 import { type FragmentsModel, FragmentsModels, RenderedFaces } from "@thatopen/fragments";
 import workerUrl from "@thatopen/fragments/worker?url";
 import * as THREE from "three";
-import type { ScreenPoint } from "../camera/focus";
+import { pickSurface, type ScreenPoint } from "../camera/focus";
 import { sampleHeights } from "../cesium/terrain-height";
 import { SELECTION_COLOR } from "../config";
+import { Compositor } from "./compositor";
 import { DepthPicker } from "./depth-picker";
 import { type BimElement, ELEMENT_DATA_CONFIG, parseElement } from "./element";
-import { createPlacement, fitDepthRange, type GeoPosition, modelToWorld, syncCamera } from "./placement";
+import { createPlacement, fitDepthRange, type GeoPosition, modelToWorld, syncCamera, worldToModel } from "./placement";
 
 const SELECTION_MATERIAL = {
   color: new THREE.Color(SELECTION_COLOR),
@@ -16,11 +17,13 @@ const SELECTION_MATERIAL = {
   opacity: 1,
   transparent: false,
 };
-/** Beyond this the building is a few pixels, and could be behind the globe. */
+/** Beyond this the building is a few pixels, not worth drawing. */
 const MAX_DISTANCE = 50_000;
+/** Keeps terrain that touches the outer walls from flickering through them (m). */
+const INTERIOR_MARGIN = 0.25;
 
 export interface BimOverlay {
-  /** Exact point of the model under a canvas position, in ECEF. */
+  /** Exact point of the model under a canvas position, in ECEF. Null where the globe hides the model. */
   pick: (point: ScreenPoint) => Cartesian3 | null;
   /** Selects the element under a canvas position; null clears the selection. */
   selectAt: (point: ScreenPoint) => Promise<BimElement | null>;
@@ -29,11 +32,11 @@ export interface BimOverlay {
 }
 
 /**
- * Draws a Fragments (IFC) model with Three.js on a canvas over the globe.
+ * Draws a Fragments (IFC) model with Three.js, as part of the globe.
  *
- * The overlay is drawn inside Cesium's `postRender`, with the camera of that
- * same frame, so model and globe never drift apart. It has its own depth
- * buffer: terrain and buildings in front of the model do not hide it.
+ * The model is drawn in Cesium's `preRender`, with the camera of the frame that
+ * follows, so model and globe never drift apart. The compositor then merges it
+ * into that frame by depth: terrain, buildings and the truck can hide it.
  */
 export async function createBimOverlay(
   widget: CesiumWidget,
@@ -53,11 +56,10 @@ export async function createBimOverlay(
 
   const { scene, canvas } = widget;
   const placement = createPlacement({ ...position, height });
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.domElement.className = "bim-overlay";
-  renderer.domElement.setAttribute("aria-hidden", "true");
-  canvas.after(renderer.domElement);
+  // Its canvas is never on the page: the compositor hands it to Cesium.
+  const renderer = new THREE.WebGLRenderer({ alpha: true });
+  const interior = new THREE.Box3();
+  const compositor = new Compositor(widget, renderer, interior);
 
   const threeScene = new THREE.Scene();
   const sun = new THREE.DirectionalLight(0xffffff, 2);
@@ -70,8 +72,8 @@ export async function createBimOverlay(
   const destroy = () => {
     for (const stop of stops) stop();
     void fragments.dispose();
+    compositor.destroy();
     renderer.dispose();
-    renderer.domElement.remove();
   };
 
   let model: FragmentsModel;
@@ -90,18 +92,19 @@ export async function createBimOverlay(
   model.object.position.set(-projectOrigin.x, -box.min.y, -projectOrigin.z);
   threeScene.add(model.object);
   threeScene.updateMatrixWorld(true);
-  const bounds = box.translate(model.object.position).getBoundingSphere(new THREE.Sphere());
+  box.translate(model.object.position);
+  const bounds = box.getBoundingSphere(new THREE.Sphere());
+  interior.copy(box).expandByScalar(INTERIOR_MARGIN);
 
+  let isVisible = false;
   const draw = () => {
-    const { clientWidth: width, clientHeight: height } = canvas;
-    const size = renderer.getSize(new THREE.Vector2());
-    if (size.x !== width || size.y !== height) renderer.setSize(width, height, false);
     syncCamera(camera, widget.camera, placement);
     fitDepthRange(camera, bounds);
-    renderer.domElement.hidden = camera.position.length() > MAX_DISTANCE;
-    if (!renderer.domElement.hidden) renderer.render(threeScene, camera);
+    isVisible = camera.position.length() <= MAX_DISTANCE;
+    if (isVisible) compositor.draw(threeScene, camera);
+    else compositor.hide();
   };
-  stops.push(scene.postRender.addEventListener(draw));
+  stops.push(scene.preRender.addEventListener(draw));
 
   // The model streams detail for the current view; each batch needs a frame.
   const requestRender = () => scene.requestRender();
@@ -127,22 +130,32 @@ export async function createBimOverlay(
     refresh();
   };
 
+  const pick = (point: ScreenPoint) => {
+    if (!isVisible) return null;
+    const { clientWidth: width, clientHeight: height } = canvas;
+    const hit = picker.pick(renderer, threeScene, camera, { ...point, width, height });
+    if (!hit) return null;
+    const onModel = modelToWorld(placement, hit);
+    const onGlobe = pickSurface(widget, point);
+    const eye = widget.camera.positionWC;
+    const isHidden =
+      onGlobe &&
+      !interior.containsPoint(worldToModel(placement, onGlobe)) &&
+      Cartesian3.distance(eye, onGlobe) < Cartesian3.distance(eye, onModel);
+    return isHidden ? null : onModel;
+  };
+
   return {
-    pick: (point) => {
-      if (renderer.domElement.hidden) return null;
-      const { clientWidth: width, clientHeight: height } = canvas;
-      const hit = picker.pick(renderer, threeScene, camera, { ...point, width, height });
-      return hit && modelToWorld(placement, hit);
-    },
+    pick,
     selectAt: async ({ x, y }) => {
       const rect = canvas.getBoundingClientRect();
-      const hit = renderer.domElement.hidden
-        ? null
-        : await model.raycast({
+      const hit = pick({ x, y })
+        ? await model.raycast({
             camera,
             mouse: new THREE.Vector2(x + rect.left, y + rect.top),
-            dom: renderer.domElement,
-          });
+            dom: canvas,
+          })
+        : null;
       await model.resetHighlight();
       if (hit) await model.highlight([hit.localId], SELECTION_MATERIAL);
       refresh();

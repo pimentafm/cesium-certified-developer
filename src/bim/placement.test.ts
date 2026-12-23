@@ -3,7 +3,7 @@ import { type PerspectiveFrustum } from "@cesium/engine";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { createTestCamera } from "../camera/test-camera";
-import { createPlacement, fitDepthRange, modelToWorld, syncCamera } from "./placement";
+import { createPlacement, fitDepthRange, modelToWorld, syncCamera, worldToModel } from "./placement";
 
 const placement = createPlacement({ longitude: -81.69, latitude: 12.58, height: 5, heading: 30 });
 
@@ -21,6 +21,13 @@ describe("createPlacement", () => {
     const p = createPlacement({ longitude: 0, latitude: 0, height: 0, heading: 90 });
     const ahead = Cartesian3.subtract(modelToWorld(p, new THREE.Vector3(0, 0, -1)), p.origin, new Cartesian3());
     expect(ahead.y).toBeCloseTo(1, 6); // the model's north now points east
+  });
+});
+
+describe("worldToModel", () => {
+  it("undoes modelToWorld", () => {
+    const point = new THREE.Vector3(12, -3, 45);
+    expect(worldToModel(placement, modelToWorld(placement, point)).distanceTo(point)).toBeLessThan(1e-6);
   });
 });
 

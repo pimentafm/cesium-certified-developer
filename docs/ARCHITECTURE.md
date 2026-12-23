@@ -18,7 +18,7 @@ flowchart LR
 
   subgraph browser["Browser"]
     cesium["CesiumWidget: globe, buildings, truck"]
-    three["Three.js overlay: BIM model"]
+    three["Three.js: BIM model"]
     ui["React panels"]
   end
 
@@ -26,6 +26,7 @@ flowchart LR
   frag --> three
   pos --> three
   cesium -- "camera, every frame" --> three
+  three -- "color and depth, every frame" --> cesium
   cesium <--> ui
   three <--> ui
 ```
@@ -37,7 +38,7 @@ flowchart LR
 | `src/cesium` | Creates the globe and its layers, layer state, terrain heights |
 | `src/camera` | Orbit, zoom and picking on top of Cesium's controller |
 | `src/viewcube` | Navigation cube; reaches the camera only through the `CameraController` interface |
-| `src/bim` | BIM overlay, its position on the globe, picking and element data |
+| `src/bim` | BIM model, its position on the globe, merging by depth, picking and element data |
 | `src/osm` | 3D Tiles themes and building metadata |
 | `src/measure` | Distance math |
 | `src/vehicle` | Route geometry and the time-dynamic truck |
@@ -52,20 +53,22 @@ sequenceDiagram
   participant Clock as Cesium clock
   participant Scene as Cesium scene
   participant Truck
-  participant BIM as BIM overlay
+  participant BIM as BIM model
   participant Page as Ruler and timeline
 
   Clock->>Scene: render(time)
   Scene->>Truck: preUpdate
   Truck->>Truck: position from the sampled properties
   Truck->>Scene: move the camera by the same step, if following
-  Scene->>Scene: draw terrain, 3D Tiles and truck
-  Scene->>BIM: postRender
+  Scene->>BIM: preRender
   BIM->>BIM: copy the camera, then draw
+  BIM->>Scene: color and depth, in one texture
+  Scene->>Scene: draw terrain, 3D Tiles and truck
+  Scene->>Scene: post-process: merge the model by depth
   Scene->>Page: postRender
 ```
 
-The overlay is drawn inside `postRender`, with the camera of that same frame. Drawing it in its own loop would leave it one frame behind while the camera moves.
+The model is drawn in `preRender`, when the camera of that frame is final. Drawing it in its own loop would leave it one frame behind while the camera moves.
 
 **Rendering on demand.** The globe uses `requestRenderMode` with `maximumRenderTimeChange: Infinity`, so an idle page draws nothing. Changes that Cesium cannot detect call `scene.requestRender()`. While the truck plays, `maximumRenderTimeChange` is 0 and Cesium draws as time passes.
 
@@ -81,7 +84,13 @@ toModel(Cartesian3.subtract(source.positionWC, placement.origin, scratch), targe
 
 The subtraction runs on 64-bit numbers. What reaches the GPU is a few hundred meters rather than millions. This is the idea behind Cesium's own relative-to-center rendering.
 
-**Depth range.** The overlay's near and far planes are fitted to the building. Cesium's own range spans the globe, too much for a single depth buffer.
+**Depth range.** The model's near and far planes are fitted to the building. Cesium's own range spans the globe, too much for a single depth buffer.
+
+**Occlusion** (`src/bim/compositor.ts`). Two WebGL contexts cannot share a depth buffer, but a canvas can be uploaded from one to the other. The model is drawn to a canvas of double height: color in the upper half, depth packed into 24 bits in the lower one. A Cesium `PostProcessStage` turns both depths into meters from the camera and keeps the nearer pixel.
+
+The terrain varies by almost 3 m under the building and would rise through its floor. Points inside the building's bounding box therefore do not hide the model.
+
+The upload uses Cesium's `Texture`, which is exported but not part of the documented API: a canvas passed directly as a uniform is applied one frame late. An upgrade of Cesium should check this file first.
 
 **Picking** (`src/bim/depth-picker.ts`). The geometry is freed from memory once it is on the GPU, so it cannot be raycast there. The picker narrows the camera to one pixel, draws its depth into a 1×1 floating-point target and reads it back. The result is synchronous, which a camera gesture needs.
 
@@ -90,7 +99,7 @@ The subtraction runs on 64-bit numbers. What reaches the GPU is a few hundred me
 ```mermaid
 flowchart LR
   tools["Orbit, zoom, ViewCube, ruler"] --> pick["pick(widget, point)"]
-  pick --> bim{"BIM model there?"}
+  pick --> bim{"BIM model visible there?"}
   bim -- yes --> a["Depth picker"]
   bim -- no --> tiles{"Tile, model or terrain?"}
   tiles -- yes --> b["scene.pickPosition"]
@@ -134,7 +143,7 @@ The motion is an `Entity` with sampled properties, so play, pause, speed, scrubb
 
 ## Measurement
 
-The ruler gives the straight distance, the geodesic on the WGS84 ellipsoid (`EllipsoidGeodesic`) and the height difference. The line is SVG placed with `SceneTransforms.worldToWindowCoordinates`: a Cesium polyline would be hidden by the BIM canvas.
+The ruler gives the straight distance, the geodesic on the WGS84 ellipsoid (`EllipsoidGeodesic`) and the height difference. The line is SVG placed with `SceneTransforms.worldToWindowCoordinates`: it stays visible where it runs through a building or the BIM model.
 
 ## When something fails
 

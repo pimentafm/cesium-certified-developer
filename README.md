@@ -41,7 +41,7 @@ Without a token the app still opens with the BIM model, on the low-resolution im
 
 Most OSM buildings around the site have no height in OpenStreetMap, so their height is an estimate.
 
-The BIM model is drawn on its own canvas over the globe, so terrain, buildings and the truck do not hide it when they are in front.
+The ground under the building is not level. Terrain inside the building's bounding box does not hide it, so it looks set into the slope.
 
 ## Credits
 

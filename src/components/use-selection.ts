@@ -31,7 +31,7 @@ export function useSelection({ widget, enabled, selectBimElement, clearBimSelect
     clicks.setInputAction(async ({ position }: { position: Cartesian2 }) => {
       const click = ++latest;
       const point = position.clone(); // Cesium reuses the event object
-      // The BIM model is drawn over the globe, so it wins.
+      // Null where something on the globe hides the BIM model.
       const element = await selectBimElement(point);
       if (click !== latest || widget.isDestroyed()) return;
       const picked: unknown = element ? null : widget.scene.pick(point);

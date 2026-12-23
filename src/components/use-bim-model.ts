@@ -39,7 +39,7 @@ export function useBimModel(
     };
   }, [widget, onLayerStatus]);
 
-  /** The building is drawn over the globe, so it wins over whatever Cesium has there. */
+  /** The building where it is visible, otherwise whatever Cesium has there. */
   const pick: SurfacePicker = useCallback(
     (target: CesiumWidget, point: ScreenPoint) => overlayRef.current?.pick(point) ?? pickSurface(target, point),
     [],

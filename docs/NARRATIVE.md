@@ -24,13 +24,15 @@ It is a small, public demo. It grew out of my work on a larger, private platform
 
 1. **Globe.** World Terrain, imagery and OSM Buildings from Cesium ion. Each layer loads and fails on its own, and its state is always visible.
 2. **Camera.** Orbit around the point under the cursor, zoom that stops at surfaces, and a ViewCube with a compass.
-3. **BIM model.** A script converts IFC to a compact format and reads the position of the site. Three.js draws the model in step with Cesium's camera.
+3. **BIM model.** A script converts IFC to a compact format and reads the position of the site. Three.js draws the model in step with Cesium's camera, and Cesium merges it into the scene by depth.
 4. **Metadata and measurement.** 3D Tiles styles, building selection and the ruler.
 5. **Vehicle.** A glTF model moved by the Cesium clock along streets taken from OpenStreetMap.
 
 ## Problems solved along the way
 
 **Precision at the scale of the Earth.** Earth-centered coordinates are millions of meters long, and a GPU's 32-bit numbers resolve only about half a meter at that size, so a model drawn there would shake. Instead, the camera is moved into the model's own space with 64-bit math, and only small numbers reach the GPU. A test checks that points land within 0.01 pixels of where Cesium puts them, from 20 m to 5 km away.
+
+**Two renderers, one depth.** Cesium and Three.js have separate WebGL contexts, which cannot share a depth buffer, so at first the model covered everything in front of it. Now each frame of the model crosses over as a canvas that holds both its color and its depth. A post-process stage compares that depth with Cesium's, and terrain, buildings and the truck hide the model as they should.
 
 **The camera had to know about a model Cesium cannot see.** The BIM model is not in Cesium's scene, so `scene.pickPosition` goes straight through it. A picker draws the depth of the single pixel under the cursor and converts it to a position on the globe. Orbit, zoom, the ViewCube and the ruler all share it.
 
@@ -52,13 +54,12 @@ All of the above runs in the browser with no backend. When nothing moves, nothin
 
 ## Known limits
 
-- The BIM model is drawn on top of the globe. Terrain, buildings and the truck do not hide it when they are in front.
+- The ground under the building is not level. Terrain inside the building's bounding box does not hide it, so it looks set into the slope.
 - The building's position comes from its `IfcSite`, which places it over a road.
 - Most heights of the surrounding buildings are estimates.
 
 ## Next steps
 
-- Share depth between the two renderers, so the model can be hidden by what is in front of it.
-- Tile the BIM model as 3D Tiles with Cesium ion, and compare it with the overlay in loading time, styling and picking.
+- Tile the BIM model as 3D Tiles with Cesium ion, and compare it with the current approach in loading time, styling and picking.
 - Style BIM elements by their properties, with the same themes and legend as the city.
 - Replace the simulated truck with live positions.

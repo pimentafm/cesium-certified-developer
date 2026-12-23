@@ -18,8 +18,8 @@ interface MeasureToolProps {
 /**
  * Measures between two clicked points, on the BIM model, buildings or terrain.
  *
- * The line is SVG on top of both canvases: a Cesium polyline would be hidden by
- * the BIM model, which is drawn over the globe.
+ * The line is SVG on top of the globe, so it stays visible when it runs through
+ * a building or the BIM model.
  */
 export function MeasureTool({ widget, pick, onClose }: MeasureToolProps) {
   const [points, setPoints] = useState<Cartesian3[]>([]);

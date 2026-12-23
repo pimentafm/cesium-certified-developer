@@ -46,6 +46,12 @@ export function modelToWorld({ origin, rotation }: ModelPlacement, point: THREE.
   return Cartesian3.add(Matrix3.multiplyByVector(rotation, local, local), origin, local);
 }
 
+export function worldToModel({ origin, rotation }: ModelPlacement, point: Cartesian3): THREE.Vector3 {
+  const local = Cartesian3.subtract(point, origin, new Cartesian3());
+  Matrix3.multiplyByVector(Matrix3.transpose(rotation, new Matrix3()), local, local);
+  return new THREE.Vector3(local.x, local.y, local.z);
+}
+
 const inverse = new Matrix3();
 const scratch = new Cartesian3();
 const basis = { x: new THREE.Vector3(), y: new THREE.Vector3(), z: new THREE.Vector3(), matrix: new THREE.Matrix4() };
