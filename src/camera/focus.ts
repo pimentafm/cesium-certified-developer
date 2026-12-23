@@ -1,4 +1,4 @@
-import { Cartesian2, Cartesian3 } from "@cesium/core";
+import { BoundingSphere, Cartesian2, Cartesian3, HeadingPitchRange, Math as CesiumMath } from "@cesium/core";
 import type { CesiumWidget } from "@cesium/engine";
 
 export interface ScreenPoint {
@@ -16,8 +16,18 @@ export function pickSurface({ scene, camera }: CesiumWidget, point: ScreenPoint)
     const picked = scene.pickPosition(position);
     if (picked) return picked;
   }
+  if (!scene.globe.show) return null; // a hidden ground can still be hit by a ray
   const ray = camera.getPickRay(position);
   return (ray && scene.globe.pick(ray, scene)) ?? null;
+}
+
+const ZOOM_TO_PITCH = CesiumMath.toRadians(-25);
+
+/** Flies to a view that frames a sphere, from the side the camera is already on. */
+export function zoomToSphere({ camera, scene }: CesiumWidget, sphere: BoundingSphere, duration = 1): void {
+  // Range 0 lets Cesium choose the distance that fits the sphere.
+  camera.flyToBoundingSphere(sphere, { offset: new HeadingPitchRange(camera.heading, ZOOM_TO_PITCH, 0), duration });
+  scene.requestRender();
 }
 
 export function canvasCenter({ canvas }: CesiumWidget): ScreenPoint {

@@ -1,4 +1,5 @@
 import {
+  BoundingSphere,
   Cartesian3,
   Cartographic,
   ClockRange,
@@ -16,6 +17,7 @@ import {
   Model,
   ModelAnimationLoop,
 } from "@cesium/engine";
+import { zoomToSphere } from "../camera/focus";
 import { sampleHeights } from "../cesium/terrain-height";
 import { createTrip, resampleLoop, roundCorners, smoothLoop } from "./route";
 
@@ -24,6 +26,8 @@ const CORNER_RADIUS = 9;
 const SAMPLE_SPACING = 1;
 /** Distance the truck covers in one second of its wheel animation: a turn of a 0.43 m wheel in 1.25 s. */
 const WHEEL_SPEED = (2 * Math.PI * 0.4278) / 1.25;
+/** Radius (m) framed by a zoom to the truck: the truck and some of the street around it. */
+const ZOOM_RADIUS = 12;
 const CREDITS = [
   'Route © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>',
   'Truck © 2017 Cesium, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>',
@@ -34,12 +38,15 @@ export interface Vehicle {
   duration: number;
   /** Length of a lap (m). */
   length: number;
+  /** Shows or hides the vehicle and its route. The clock keeps its state. */
+  setVisible: (visible: boolean) => void;
   setPlaying: (playing: boolean) => void;
   setTimeScale: (scale: number) => void;
   /** Moves the vehicle to a time in the lap (s). */
   seek: (seconds: number) => void;
   /** Keeps the camera with the vehicle; orbit and zoom keep working. */
   setFollowing: (following: boolean) => void;
+  zoomTo: () => void;
   /** Calls back with the time in the lap (s) on every frame. Returns the unsubscribe function. */
   onTime: (listener: (seconds: number) => void) => () => void;
   destroy: () => void;
@@ -115,6 +122,11 @@ export async function createVehicle(
   return {
     duration: trip.duration,
     length: trip.length,
+    setVisible: (visible) => {
+      model.show = visible;
+      line.show = visible;
+      scene.requestRender();
+    },
     setPlaying: (playing) => {
       clock.shouldAnimate = playing;
       // Draw as time passes, but only while something moves.
@@ -134,6 +146,10 @@ export async function createVehicle(
       camera.lookAt(last, new HeadingPitchRange(camera.heading, CesiumMath.toRadians(-25), 45));
       camera.lookAtTransform(Matrix4.IDENTITY);
       scene.requestRender();
+    },
+    zoomTo: () => {
+      // A flight ends where the truck was at its start, so a moving truck is reached at once.
+      zoomToSphere(widget, new BoundingSphere(last.clone(), ZOOM_RADIUS), clock.shouldAnimate ? 0 : 1);
     },
     onTime: (listener) =>
       scene.postRender.addEventListener((_scene: unknown, time: JulianDate) =>

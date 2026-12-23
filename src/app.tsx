@@ -1,6 +1,7 @@
 import type { Cesium3DTileset, CesiumWidget } from "@cesium/engine";
 import { useCallback, useEffect, useState } from "react";
 import { initialStatuses, type LayerId, type LayerStatus } from "./cesium/layer-status";
+import { ALL_VISIBLE, applyVisibility } from "./cesium/layer-visibility";
 import { ElementPanel } from "./components/element-panel";
 import { Footer } from "./components/footer";
 import { Globe } from "./components/globe";
@@ -25,6 +26,7 @@ const HAS_TOKEN = ION_TOKEN !== undefined;
 
 export function App() {
   const [statuses, setStatuses] = useState(() => initialStatuses(HAS_TOKEN));
+  const [visible, setVisible] = useState(ALL_VISIBLE);
   const [widget, setWidget] = useState<CesiumWidget | null>(null);
   const [buildings, setBuildings] = useState<Cesium3DTileset | null>(null);
   const [theme, setTheme] = useState<BuildingTheme>("default");
@@ -35,7 +37,13 @@ export function App() {
     setStatuses((current) => ({ ...current, [layer]: status }));
   }, []);
 
-  const { pick, selectElement, clearElement } = useBimModel(widget, onLayerStatus);
+  const {
+    pick,
+    selectElement,
+    clearElement,
+    setVisible: setBimVisible,
+    zoomTo: zoomToBim,
+  } = useBimModel(widget, onLayerStatus);
   const { selection, clearSelection } = useSelection({
     widget,
     enabled: !measureKind,
@@ -57,13 +65,30 @@ export function App() {
     widget.scene.requestRender();
   }, [widget, buildings, theme, selectedBuilding]);
 
+  // `statuses` is a dependency because a layer that has just loaded starts out visible.
+  useEffect(() => {
+    if (widget) applyVisibility({ widget, buildings, vehicle, bimModel: { setVisible: setBimVisible } }, visible);
+  }, [widget, buildings, vehicle, setBimVisible, statuses, visible]);
+
+  const toggleLayer = (layer: LayerId, show: boolean) => {
+    setVisible((current) => ({ ...current, [layer]: show }));
+    const selectedLayer: LayerId | null = selection && ("osm" in selection ? "buildings" : "building");
+    if (!show && layer === selectedLayer) clearSelection();
+  };
+
   return (
     <main>
       <Sidebar
         panels={{
           layers: (
             <>
-              <LayerPanel statuses={statuses} hasToken={HAS_TOKEN} />
+              <LayerPanel
+                statuses={statuses}
+                visible={visible}
+                onToggle={toggleLayer}
+                zoomTo={{ building: zoomToBim, vehicle: vehicle?.zoomTo }}
+                hasToken={HAS_TOKEN}
+              />
               {buildings && <ThemePanel theme={theme} onChange={setTheme} />}
             </>
           ),

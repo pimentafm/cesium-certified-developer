@@ -383,12 +383,46 @@ footer dd {
   font-size: 13px;
 }
 
-.state {
-  color: var(--text-muted);
+.panel .layers .switch {
+  flex: 1;
+  margin: 0;
 }
 
-.state-ready {
-  color: #7fd6a4;
+.panel .layers li {
+  position: relative;
+  gap: 0 12px;
+  align-items: center;
+  min-height: 24px;
+}
+
+/* Lies over the free space of the switch label, just left of the switch. */
+.zoom-to {
+  position: absolute;
+  right: 48px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.zoom-to:hover:enabled {
+  color: var(--text);
+  background: var(--raised);
+}
+
+.zoom-to:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.state {
+  color: var(--text-muted);
 }
 
 .state-error {

@@ -1,9 +1,9 @@
-import { Cartesian3, Cartographic } from "@cesium/core";
+import { BoundingSphere, Cartesian3, Cartographic } from "@cesium/core";
 import type { CesiumWidget } from "@cesium/engine";
 import { type FragmentsModel, FragmentsModels, RenderedFaces } from "@thatopen/fragments";
 import workerUrl from "@thatopen/fragments/worker?url";
 import * as THREE from "three";
-import { pickSurface, type ScreenPoint } from "../camera/focus";
+import { pickSurface, type ScreenPoint, zoomToSphere } from "../camera/focus";
 import { sampleHeights } from "../cesium/terrain-height";
 import { SELECTION_COLOR } from "../config";
 import { Compositor } from "./compositor";
@@ -28,6 +28,8 @@ export interface BimOverlay {
   /** Selects the element under a canvas position; null clears the selection. */
   selectAt: (point: ScreenPoint) => Promise<BimElement | null>;
   clearSelection: () => Promise<void>;
+  setVisible: (visible: boolean) => void;
+  zoomTo: () => void;
   destroy: () => void;
 }
 
@@ -96,11 +98,12 @@ export async function createBimOverlay(
   const bounds = box.getBoundingSphere(new THREE.Sphere());
   interior.copy(box).expandByScalar(INTERIOR_MARGIN);
 
+  let isShown = true;
   let isVisible = false;
   const draw = () => {
     syncCamera(camera, widget.camera, placement);
     fitDepthRange(camera, bounds);
-    isVisible = camera.position.length() <= MAX_DISTANCE;
+    isVisible = isShown && camera.position.length() <= MAX_DISTANCE;
     if (isVisible) compositor.draw(threeScene, camera);
     else compositor.hide();
   };
@@ -164,6 +167,12 @@ export async function createBimOverlay(
       return parseElement(hit.localId, data ?? {});
     },
     clearSelection,
+    setVisible: (visible) => {
+      isShown = visible;
+      requestRender();
+    },
+    zoomTo: () =>
+      zoomToSphere(widget, new BoundingSphere(modelToWorld(placement, bounds.center), bounds.radius)),
     destroy,
   };
 }

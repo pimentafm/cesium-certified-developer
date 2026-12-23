@@ -1,4 +1,4 @@
-import { Cartesian3, HeadingPitchRange, JulianDate, Math as CesiumMath, Matrix4 } from "@cesium/core";
+import { Cartesian3, Color, HeadingPitchRange, JulianDate, Math as CesiumMath, Matrix4 } from "@cesium/core";
 import {
   buildModuleUrl,
   type Cesium3DTileset,
@@ -70,6 +70,7 @@ export function createGlobe({
   const { scene } = widget;
   widget.clock.currentTime = JulianDate.fromIso8601(SCENE_TIME);
   widget.clock.shouldAnimate = false; // the vehicle controls start it
+  scene.globe.baseColor = Color.fromCssColorString("#6b7078"); // seen while the imagery is off or loading
   scene.globe.depthTestAgainstTerrain = true;
   scene.renderError.addEventListener((_scene: unknown, error: unknown) => onRenderError(describeError(error)));
 

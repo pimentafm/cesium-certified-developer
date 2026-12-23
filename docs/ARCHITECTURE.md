@@ -35,7 +35,7 @@ flowchart LR
 
 | Folder | Responsibility |
 |---|---|
-| `src/cesium` | Creates the globe and its layers, layer state, terrain heights |
+| `src/cesium` | Creates the globe and its layers, layer state and visibility, terrain heights |
 | `src/camera` | Orbit, zoom and picking on top of Cesium's controller |
 | `src/viewcube` | Navigation cube; reaches the camera only through the `CameraController` interface |
 | `src/bim` | BIM model, its position on the globe, merging by depth, picking and element data |

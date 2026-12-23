@@ -49,6 +49,8 @@ export function useBimModel(
     [],
   );
   const clearElement = useCallback(() => void overlayRef.current?.clearSelection(), []);
+  const setVisible = useCallback((visible: boolean) => overlayRef.current?.setVisible(visible), []);
+  const zoomTo = useCallback(() => overlayRef.current?.zoomTo(), []);
 
-  return { pick, selectElement, clearElement };
+  return { pick, selectElement, clearElement, setVisible, zoomTo };
 }
