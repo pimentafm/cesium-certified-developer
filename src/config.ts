@@ -18,5 +18,9 @@ export const SCENE_TIME = "2026-06-21T13:00:00Z";
 /** Kept apart from every building theme color. */
 export const SELECTION_COLOR = "#ff2fd6";
 
+/** Measures through space and along the terrain, on the map and in the results. */
+export const MEASURE_COLOR = "#ffd84d";
+export const TERRAIN_MEASURE_COLOR = "#4de1ff";
+
 /** Opening view, looking at the building. */
 export const HOME_VIEW = { headingDegrees: 320, pitchDegrees: -25, range: 260, targetHeight: 800 };

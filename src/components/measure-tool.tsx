@@ -9,6 +9,7 @@ import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SurfacePicker } from "../camera/focus";
 import { sampleKnownHeights } from "../cesium/terrain-height";
+import { MEASURE_COLOR, TERRAIN_MEASURE_COLOR } from "../config";
 import {
   formatArea,
   formatMeters,
@@ -18,6 +19,7 @@ import {
   measurePath,
 } from "../measure/measure";
 import { measureOnTerrain } from "../measure/on-terrain";
+import { drawOnTerrain } from "../measure/terrain-shape";
 
 const MIN_POINTS: Record<MeasureKind, number> = { distance: 2, area: 3 };
 
@@ -34,7 +36,7 @@ interface MeasureToolProps {
  * BIM model, buildings or terrain.
  *
  * The shape is SVG on top of the globe, so it stays visible when it runs through
- * a building or the BIM model.
+ * a building or the BIM model. A second one is draped over the terrain.
  */
 export function MeasureTool({ widget, pick, kind, onClose }: MeasureToolProps) {
   const [points, setPoints] = useState<Cartesian3[]>([]);
@@ -79,6 +81,10 @@ export function MeasureTool({ widget, pick, kind, onClose }: MeasureToolProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose, finish]);
 
+  useEffect(() => {
+    if (points.length >= MIN_POINTS[kind]) return drawOnTerrain(widget, kind, points);
+  }, [widget, kind, points]);
+
   // Moves the SVG with the camera, outside React: this runs every frame.
   useEffect(() => {
     const { scene, camera } = widget;
@@ -119,7 +125,7 @@ export function MeasureTool({ widget, pick, kind, onClose }: MeasureToolProps) {
 
   return (
     <>
-      <svg ref={svgRef} className="measure-overlay" aria-hidden="true">
+      <svg ref={svgRef} className="measure-overlay" style={{ color: MEASURE_COLOR }} aria-hidden="true">
         <path />
         {points.map((_, i) => (
           <circle key={i} r={5} />
@@ -185,28 +191,31 @@ function Results({ kind, points, onTerrain }: ResultsProps) {
   if (points.length < MIN_POINTS[kind]) return null;
   const terrainText = (format: (value: number) => string) =>
     onTerrain === undefined ? "…" : onTerrain === null ? "No terrain data" : format(onTerrain);
-  let rows: [string, string][];
+  let rows: [label: string, value: string, color?: string][];
   if (kind === "area") {
     const { area, perimeter } = measureArea(points);
     rows = [
-      ["Horizontal area (WGS84)", formatArea(area)],
-      ["Area on the terrain", terrainText(formatArea)],
+      ["Horizontal area (WGS84)", formatArea(area), MEASURE_COLOR],
+      ["Area on the terrain", terrainText(formatArea), TERRAIN_MEASURE_COLOR],
       ["Perimeter", formatMeters(perimeter)],
     ];
   } else {
     const { straight, ground, height } = measurePath(points);
     rows = [
-      ["Point to point", formatMeters(straight)],
+      ["Point to point", formatMeters(straight), MEASURE_COLOR],
       ["Horizontal (WGS84)", formatMeters(ground)],
-      ["On the terrain", terrainText(formatMeters)],
+      ["On the terrain", terrainText(formatMeters), TERRAIN_MEASURE_COLOR],
       ["Height difference", formatMeters(height)],
     ];
   }
   return (
     <dl>
-      {rows.map(([label, value]) => (
+      {rows.map(([label, value, color]) => (
         <div key={label}>
-          <dt>{label}</dt>
+          <dt>
+            {label}
+            {color && <span className="line-key" style={{ background: color }} />}
+          </dt>
           <dd>{value}</dd>
         </div>
       ))}

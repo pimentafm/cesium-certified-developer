@@ -147,7 +147,7 @@ The distance tool adds up the legs between any number of points: straight, and a
 
 Both are also measured along the terrain, sampled at its most detailed level (`sampleTerrainMostDetailed`). A path is sampled every 2 m, or at 256 steps when it is longer than that allows. For an area, the slope is sampled on a grid of up to 24 × 24 cells, and the horizontal area is multiplied by the mean stretch of the cells inside. This is the bare ground: a point on a roof counts as the ground below it. Large shapes are sampled coarsely, so small relief is lost in them.
 
-The shape is SVG placed with `SceneTransforms.worldToWindowCoordinates`: it stays visible where it runs through a building or the BIM model.
+The shape is SVG placed with `SceneTransforms.worldToWindowCoordinates`: it stays visible where it runs through a building or the BIM model. A second shape, in another color, is draped over the terrain by Cesium (`ClassificationType.TERRAIN`) and shows what the terrain values measure.
 
 ## Layout
 

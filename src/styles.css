@@ -780,14 +780,14 @@ footer dd {
 }
 
 .measure-overlay path {
-  fill: rgb(255 216 77 / 20%);
-  stroke: #ffd84d;
+  fill: none; /* the area on the terrain is filled */
+  stroke: currentcolor;
   stroke-width: 3;
   filter: drop-shadow(0 0 1px #000);
 }
 
 .measure-overlay circle {
-  fill: #ffd84d;
+  fill: currentcolor;
   stroke: #12181f;
   stroke-width: 2;
 }
@@ -800,6 +800,15 @@ footer dd {
   paint-order: stroke;
   font-size: 13px;
   font-weight: 600;
+}
+
+.line-key {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin-left: 8px;
+  vertical-align: middle;
+  border-radius: 2px;
 }
 
 main:has(.measure-overlay) .globe canvas {
