@@ -1,9 +1,10 @@
 import { type Cartesian3, Cartographic } from "@cesium/core";
-import { type CesiumWidget, sampleTerrainMostDetailed } from "@cesium/engine";
+import type { CesiumWidget } from "@cesium/engine";
 import { type FragmentsModel, FragmentsModels, RenderedFaces } from "@thatopen/fragments";
 import workerUrl from "@thatopen/fragments/worker?url";
 import * as THREE from "three";
 import type { ScreenPoint } from "../camera/focus";
+import { sampleHeights } from "../cesium/terrain-height";
 import { SELECTION_COLOR } from "../config";
 import { DepthPicker } from "./depth-picker";
 import { type BimElement, ELEMENT_DATA_CONFIG, parseElement } from "./element";
@@ -27,24 +28,6 @@ export interface BimOverlay {
   destroy: () => void;
 }
 
-/** Terrain height, or 0 (the ellipsoid) when there is no terrain to sample. */
-async function sampleGroundHeight(widget: CesiumWidget, longitude: number, latitude: number): Promise<number> {
-  const { globe } = widget.scene;
-  if (!globe.terrainProvider) {
-    await new Promise<void>((resolve) => {
-      const stop = globe.terrainProviderChanged.addEventListener(() => {
-        stop();
-        resolve();
-      });
-    });
-  }
-  if (!globe.terrainProvider.availability) return 0;
-  const [sample] = await sampleTerrainMostDetailed(globe.terrainProvider, [
-    Cartographic.fromDegrees(longitude, latitude),
-  ]);
-  return sample?.height ?? 0;
-}
-
 /**
  * Draws a Fragments (IFC) model with Three.js on a canvas over the globe.
  *
@@ -58,9 +41,9 @@ export async function createBimOverlay(
   position: Omit<GeoPosition, "height">,
   signal: AbortSignal,
 ): Promise<BimOverlay> {
-  const [response, height] = await Promise.all([
+  const [response, [height = 0]] = await Promise.all([
     fetch(url, { signal }),
-    sampleGroundHeight(widget, position.longitude, position.latitude),
+    sampleHeights(widget, [Cartographic.fromDegrees(position.longitude, position.latitude)]),
   ]);
   if (!response.ok) throw { statusCode: response.status };
   // A static host may answer a missing file with its HTML page.

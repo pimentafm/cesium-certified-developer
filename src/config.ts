@@ -10,6 +10,11 @@ export const BUILDING = {
   heading: 0,
 };
 
+export const TRUCK_URL = `${import.meta.env.BASE_URL}models/truck.glb`;
+
+/** Mid-morning at the site. The sun lights the buildings, so the real time would open the app at night. */
+export const SCENE_TIME = "2026-06-21T13:00:00Z";
+
 /** Kept apart from every building theme color. */
 export const SELECTION_COLOR = "#ff2fd6";
 

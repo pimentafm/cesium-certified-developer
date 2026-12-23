@@ -3,6 +3,7 @@ export const LAYER_LABELS = {
   terrain: "Terrain",
   buildings: "OSM Buildings",
   building: "BIM model",
+  vehicle: "Vehicle",
 } as const;
 
 export type LayerId = keyof typeof LAYER_LABELS;
@@ -17,7 +18,13 @@ export type LayerStatuses = Record<LayerId, LayerStatus>;
 
 export function initialStatuses(hasToken: boolean): LayerStatuses {
   const needsIon: LayerStatus = hasToken ? { state: "loading" } : { state: "unavailable" };
-  return { imagery: { state: "loading" }, terrain: needsIon, buildings: needsIon, building: { state: "loading" } };
+  return {
+    imagery: { state: "loading" },
+    terrain: needsIon,
+    buildings: needsIon,
+    building: { state: "loading" },
+    vehicle: { state: "loading" },
+  };
 }
 
 /** Cesium rejects with RequestErrorEvent, which is not an Error and has no message. */

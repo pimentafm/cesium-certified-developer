@@ -9,6 +9,8 @@ import { NavigationPanel } from "./components/navigation-panel";
 import { ThemePanel } from "./components/theme-panel";
 import { useBimModel } from "./components/use-bim-model";
 import { useSelection } from "./components/use-selection";
+import { useVehicle } from "./components/use-vehicle";
+import { VehiclePanel } from "./components/vehicle-panel";
 import { ViewCube } from "./components/view-cube";
 import { ION_TOKEN } from "./config";
 import { type BuildingTheme, styleBuildings } from "./osm/building-style";
@@ -34,6 +36,7 @@ export function App() {
     selectBimElement: selectElement,
     clearBimSelection: clearElement,
   });
+  const vehicle = useVehicle(widget, onLayerStatus);
   const stopMeasuring = useCallback(() => setMeasuring(false), []);
 
   const selectedBuilding = selection && "osm" in selection ? selection.osm : null;
@@ -70,6 +73,7 @@ export function App() {
             </button>
           </section>
         )}
+        {vehicle && <VehiclePanel vehicle={vehicle} />}
         {widget && <NavigationPanel widget={widget} pick={pick} />}
       </aside>
       {widget && <ViewCube widget={widget} pick={pick} />}

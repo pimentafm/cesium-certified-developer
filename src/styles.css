@@ -279,3 +279,15 @@ main,
 main:has(.measure-overlay) .globe canvas {
   cursor: crosshair;
 }
+
+.panel .timeline {
+  width: 100%;
+  margin: 10px 0 0;
+}
+
+.panel .lap {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 4px;
+  font-variant-numeric: tabular-nums;
+}

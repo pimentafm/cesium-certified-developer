@@ -8,6 +8,7 @@ describe("initialStatuses", () => {
       terrain: { state: "unavailable" },
       buildings: { state: "unavailable" },
       building: { state: "loading" },
+      vehicle: { state: "loading" },
     });
   });
 

@@ -1,4 +1,4 @@
-import { Cartesian3, HeadingPitchRange, Math as CesiumMath, Matrix4 } from "@cesium/core";
+import { Cartesian3, HeadingPitchRange, JulianDate, Math as CesiumMath, Matrix4 } from "@cesium/core";
 import {
   buildModuleUrl,
   type Cesium3DTileset,
@@ -10,7 +10,7 @@ import {
   Terrain,
   TileMapServiceImageryProvider,
 } from "@cesium/engine";
-import { BUILDING, HOME_VIEW } from "../config";
+import { BUILDING, HOME_VIEW, SCENE_TIME } from "../config";
 import { describeError, type LayerId, type LayerStatus } from "./layer-status";
 
 interface GlobeOptions {
@@ -55,6 +55,8 @@ export function createGlobe({
     showRenderLoopErrors: false,
   });
   const { scene } = widget;
+  widget.clock.currentTime = JulianDate.fromIso8601(SCENE_TIME);
+  widget.clock.shouldAnimate = false; // the vehicle controls start it
   scene.globe.depthTestAgainstTerrain = true;
   scene.renderError.addEventListener((_scene: unknown, error: unknown) => onRenderError(describeError(error)));
 
