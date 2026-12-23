@@ -6,7 +6,7 @@
 
 A BIM model answers questions about a building: what is this wall made of, which floor is it on. It says nothing about what surrounds that building. A globe is the opposite: it has the terrain, the streets and the neighbors, but the building is only a box.
 
-BIM Globe puts the two together in a browser. An IFC model stands at the coordinates written in its own file, on Cesium World Terrain, among Cesium OSM Buildings. One set of tools works on all of it: the same click selects a slab or a neighboring stadium, and the same ruler measures from a door to the building across the street.
+BIM Globe puts the two together in a browser. An IFC model stands on Cesium World Terrain, among Cesium OSM Buildings. One set of tools works on all of it: the same click selects a slab or a neighboring stadium, and the same ruler measures from a door to the building across the street.
 
 It is a small, public demo. It grew out of my work on a larger, private platform for inspecting infrastructure, and it reuses my camera navigation and ViewCube from there.
 
@@ -14,7 +14,7 @@ It is a small, public demo. It grew out of my work on a larger, private platform
 
 | | |
 |---|---|
-| ![A selected slab and its properties](images/bim-element.jpg) | **BIM element data.** Click an element to read its IFC class, storey and property sets. |
+| ![A selected wall and its properties](images/bim-element.jpg) | **BIM element data.** Click an element to read its IFC class, storey and property sets. |
 | ![Buildings colored by use](images/theme-use.jpg) | **Metadata styling.** Color the city by use, height or height source, with a legend. Click a building to read its OpenStreetMap tags. |
 | ![Mapped and estimated heights](images/theme-height-source.jpg) | **Data quality.** This theme separates heights that somebody mapped from heights that were estimated. |
 | ![A measurement from the BIM model to a neighbor](images/measure.jpg) | **Geospatial measurement.** Distances along several points on the model, buildings and terrain, and areas, both on the ellipsoid and along the terrain. |
@@ -48,14 +48,14 @@ It is a small, public demo. It grew out of my work on a larger, private platform
 
 ## Result
 
-All of the above runs in the browser with no backend. When nothing moves, nothing is drawn. The math behind the camera, placement, styles, measurement and route is covered by unit tests. The app was also run with a refused token, without access to ion, and with each model file missing: every time it kept working and said what was wrong.
+All of the above runs in the browser with no backend. The globe draws on request instead of at a fixed 60 frames per second. The math behind the camera, placement, styles, measurement and route is covered by unit tests. The app was also run with a refused token, without access to ion, and with each model file missing: every time it kept working and said what was wrong.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains how it works.
 
 ## Known limits
 
 - The ground under the building is not level. Terrain inside the building's bounding box does not hide it, so it looks set into the slope.
-- The building's position comes from its `IfcSite`, which places it over a road.
+- The coordinates in the building's `IfcSite` place it over a road and a lake. The demo moves it about 60 m, to an open lot.
 - Most heights of the surrounding buildings are estimates.
 
 ## Next steps

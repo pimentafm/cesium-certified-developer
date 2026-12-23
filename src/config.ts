@@ -1,12 +1,18 @@
-import position from "./building-position.json";
+import ifcSite from "./building-position.json";
 
 /** Undefined when unset: the app then runs on the data bundled with Cesium. */
 export const ION_TOKEN = import.meta.env.VITE_CESIUM_ION_TOKEN?.trim() || undefined;
 
-/** The BIM model. Its project origin sits at the latitude and longitude of the IfcSite. */
+/**
+ * Moves the model off its `IfcSite`, which lies over a road and a lake, to the
+ * open lot about 60 m to the south-west. Set to null to use the position in the IFC file.
+ */
+const MOVED_TO: typeof ifcSite | null = { latitude: -19.860332, longitude: -43.98172 };
+
+/** The BIM model. Its project origin sits at this latitude and longitude. */
 export const BUILDING = {
   url: `${import.meta.env.BASE_URL}models/building.frag`,
-  ...position,
+  ...(MOVED_TO ?? ifcSite),
   heading: 0,
 };
 

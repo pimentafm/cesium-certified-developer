@@ -25,13 +25,13 @@ Without a token the app still opens with the BIM model, on the low-resolution im
 |---|---|
 | `npm run dev` | Development server |
 | `npm run build` | Type check and production build in `dist/` |
-| `npm run convert-ifc -- model.ifc` | Converts an IFC file to the model the app shows, placed at its `IfcSite` coordinates |
+| `npm run convert-ifc -- model.ifc` | Converts an IFC file to the model the app shows, and saves its `IfcSite` coordinates. Set `MOVED_TO` in `src/config.ts` to `null` to place it there |
 | `npm test` | Unit tests |
 | `npm run lint` | ESLint |
 
 ## Features
 
-- **BIM in context**: an IFC model at its real coordinates. Click an element to read its properties.
+- **BIM in context**: an IFC model on real terrain, among its neighbors. Click an element to read its properties.
 - **3D Tiles metadata**: color the surrounding OSM Buildings by use, height, or whether that height was mapped or estimated. Click a building to read its OpenStreetMap tags.
 - **Measurement**: the distance along any number of points on the model, buildings or terrain, with a running total, and the area inside them. Both are given on the WGS84 ellipsoid and along the terrain.
 - **Time-dynamic vehicle**: an animated glTF truck drives a loop of real streets on the Cesium clock. Play, scrub, change the speed or follow it with the camera.
