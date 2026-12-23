@@ -9,11 +9,8 @@ export interface SnapOptions {
 }
 
 /**
- * Unified control surface over a 3D camera, consumed by the ViewCube (slice B)
- * and its mouse interaction (slice C). Two concrete implementations exist:
- *
- * - `CesiumCameraAdapter`  — drives `viewer.camera` (ECEF / heading-pitch).
- * - `ThatOpenCameraAdapter` — drives `OBC.SimpleCamera` via `camera-controls`.
+ * Control surface over a 3D camera, consumed by the ViewCube and its mouse
+ * interaction. `CesiumCameraAdapter` implements it for the globe camera.
  *
  * The contract is intentionally space-agnostic: orientation is exchanged as a
  * Three.js quaternion in the ViewCube's Y-up convention, so neither consumer
@@ -50,7 +47,7 @@ export interface CameraController {
   /**
    * Heading of geographic north relative to the camera, in radians, for an
    * optional north indicator. Returns null for cameras without a geographic
-   * frame (e.g. the standalone That Open viewer).
+   * frame.
    */
   getNorthRad?(): number | null;
 

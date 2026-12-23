@@ -30,6 +30,19 @@ function bundledImagery(): ImageryLayer {
   );
 }
 
+/** `height` is that of the ground at the site: 0 when the globe is a smooth ellipsoid. */
+function lookAtSite({ camera }: CesiumWidget, height: number): void {
+  camera.lookAt(
+    Cartesian3.fromDegrees(BUILDING.longitude, BUILDING.latitude, height),
+    new HeadingPitchRange(
+      CesiumMath.toRadians(HOME_VIEW.headingDegrees),
+      CesiumMath.toRadians(HOME_VIEW.pitchDegrees),
+      HOME_VIEW.range,
+    ),
+  );
+  camera.lookAtTransform(Matrix4.IDENTITY); // hand the camera back to the globe
+}
+
 /**
  * Creates the globe and starts loading its layers. Each layer fails on its own:
  * the globe falls back to bundled imagery and a smooth ellipsoid. Throws if WebGL is not available.
@@ -85,7 +98,9 @@ export function createGlobe({
     terrain.errorEvent.addEventListener((error: unknown) => {
       reportError("terrain")(error);
       // The globe is not drawn at all until it has a terrain provider.
-      if (!widget.isDestroyed()) scene.terrainProvider = new EllipsoidTerrainProvider();
+      if (widget.isDestroyed()) return;
+      scene.terrainProvider = new EllipsoidTerrainProvider();
+      lookAtSite(widget, 0);
     });
     scene.setTerrain(terrain);
 
@@ -100,15 +115,7 @@ export function createGlobe({
     }, reportError("buildings"));
   }
 
-  widget.camera.lookAt(
-    Cartesian3.fromDegrees(BUILDING.longitude, BUILDING.latitude, HOME_VIEW.targetHeight),
-    new HeadingPitchRange(
-      CesiumMath.toRadians(HOME_VIEW.headingDegrees),
-      CesiumMath.toRadians(HOME_VIEW.pitchDegrees),
-      HOME_VIEW.range,
-    ),
-  );
-  widget.camera.lookAtTransform(Matrix4.IDENTITY); // hand the camera back to the globe
+  lookAtSite(widget, ionToken ? HOME_VIEW.targetHeight : 0);
 
   return widget;
 }

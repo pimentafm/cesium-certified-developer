@@ -32,9 +32,10 @@ export function describeError(error: unknown): string {
   if (typeof error === "object" && error !== null) {
     const { statusCode, message } = error as { statusCode?: unknown; message?: unknown };
     if (statusCode === 401 || statusCode === 403) return "Cesium ion refused the access token";
-    if (statusCode === 404) return "Asset not found, or not in this ion account";
+    if (statusCode === 404) return "File or ion asset not found";
     if (typeof statusCode === "number") return `Request failed (HTTP ${statusCode})`;
-    if (typeof message === "string" && message) return message;
+    // Cesium appends the inner errors on more lines.
+    if (typeof message === "string" && message) return message.split("\n", 1)[0]!;
   }
   return typeof error === "string" && error ? error : "Could not be loaded";
 }

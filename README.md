@@ -1,6 +1,11 @@
 # BIM Globe
 
-Inspect BIM models in their real-world context, on a CesiumJS globe. Work in progress.
+Inspect BIM models in their real-world context, on a CesiumJS globe.
+
+![The BIM model on the globe, with a truck on its route](docs/images/overview.jpg)
+
+- [Project narrative](docs/NARRATIVE.md): why it exists, what was hard, what comes next
+- [Architecture](docs/ARCHITECTURE.md): how it works, with diagrams
 
 ## Run
 
@@ -37,15 +42,6 @@ Without a token the app still opens with the BIM model, on the low-resolution im
 Most OSM buildings around the site have no height in OpenStreetMap, so their height is an estimate.
 
 The BIM model is drawn on its own canvas over the globe, so terrain, buildings and the truck do not hide it when they are in front.
-
-## Roadmap
-
-- [x] Globe with Cesium World Terrain and Cesium OSM Buildings
-- [x] Orbit camera and ViewCube
-- [x] IFC model on the globe, with element selection
-- [x] Metadata styling, building selection and measurement
-- [x] Animated vehicle on a route
-- [ ] Project narrative and architecture
 
 ## Credits
 

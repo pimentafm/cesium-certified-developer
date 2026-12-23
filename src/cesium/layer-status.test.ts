@@ -20,9 +20,10 @@ describe("initialStatuses", () => {
 describe("describeError", () => {
   it.each([
     [{ statusCode: 401 }, "Cesium ion refused the access token"],
-    [{ statusCode: 404 }, "Asset not found, or not in this ion account"],
+    [{ statusCode: 404 }, "File or ion asset not found"],
     [{ statusCode: 503 }, "Request failed (HTTP 503)"],
     [new Error("boom"), "boom"],
+    [new Error("Failed to load model\nFailed to load glTF"), "Failed to load model"],
     [{ statusCode: undefined }, "Could not be loaded"],
     [undefined, "Could not be loaded"],
   ])("describes %o", (error, expected) => {
