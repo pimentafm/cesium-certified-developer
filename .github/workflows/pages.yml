@@ -1,0 +1,73 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VITE_CESIUM_ION_TOKEN: ${{ secrets.CESIUM_ION_TOKEN }}
+    steps:
+      # The token ships in the public bundle, so it must be useless elsewhere.
+      - name: Check that the ion token is restricted to this site
+        run: |
+          if [ -z "$VITE_CESIUM_ION_TOKEN" ]; then
+            echo "::error::Set the CESIUM_ION_TOKEN repository secret."
+            exit 1
+          fi
+          status() {
+            curl -s -o /dev/null -w '%{http_code}' \
+              -H "Authorization: Bearer $VITE_CESIUM_ION_TOKEN" \
+              -H "Origin: $1" -H "Referer: $1/$2" \
+              "https://api.cesium.com/v1/assets/1/endpoint" || true
+          }
+          site="https://${GITHUB_REPOSITORY_OWNER}.github.io"
+          here=$(status "$site" "${GITHUB_REPOSITORY#*/}/")
+          elsewhere=$(status "https://example.com" "")
+          echo "This site: $here. Another site: $elsewhere."
+          if [ "$here" != 200 ]; then
+            echo "::error::Cesium ion refuses the token on $site."
+            exit 1
+          fi
+          case "$elsewhere" in
+            401|403|404) ;;
+            *) echo "::error::The token is not restricted to $site."; exit 1 ;;
+          esac
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
