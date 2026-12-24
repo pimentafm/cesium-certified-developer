@@ -18,7 +18,9 @@ jobs:
     env:
       VITE_CESIUM_ION_TOKEN: ${{ secrets.CESIUM_ION_TOKEN }}
     steps:
+      - uses: actions/checkout@v7
       # The token ships in the public bundle, so it must be useless elsewhere.
+      # Browsers send ion the full page URL only because of the referrer policy in index.html.
       - name: Check that the ion token is restricted to this site
         run: |
           if [ -z "$VITE_CESIUM_ION_TOKEN" ]; then
@@ -43,7 +45,10 @@ jobs:
             401|403|404) ;;
             *) echo "::error::The token is not restricted to $site."; exit 1 ;;
           esac
-      - uses: actions/checkout@v7
+          if ! grep -q 'name="referrer" content="no-referrer-when-downgrade"' index.html; then
+            echo "::error::index.html lost its referrer policy, so ion would refuse the token."
+            exit 1
+          fi
       - uses: actions/setup-node@v7
         with:
           node-version: 24

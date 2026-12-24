@@ -4,6 +4,8 @@ Inspect BIM models in their real-world context, on a CesiumJS globe.
 
 ![The BIM model on the globe, with a truck on its route](docs/images/overview.jpg)
 
+**[Open the live demo](https://pimentafm.github.io/cesium-certified-developer/)**
+
 - [Project narrative](docs/NARRATIVE.md): why it exists, what was hard, what comes next
 - [Architecture](docs/ARCHITECTURE.md): how it works, with diagrams
 
